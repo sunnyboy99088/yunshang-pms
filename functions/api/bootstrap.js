@@ -93,11 +93,14 @@ export async function onRequestGet(context) {
     const repairItems = [];
     (incRes.results || []).forEach(inc => {
       if (inc.incident_type === "damage") {
+        const faultText = inc.fault || "";
         damageList.push({
           id: inc.id,
           periId: inc.peri_id,
           periName: inc.peri_name,
           qty: inc.qty,
+          faultDesc: faultText,
+          fault: faultText,
           sourceLabel: inc.source_label,
           guestName: inc.guest_name,
           time: inc.created_time,
@@ -368,7 +371,7 @@ export async function onRequestPost(context) {
         db.prepare(`INSERT INTO peripheral_incidents (
           id, incident_type, peri_id, peri_name, qty, source_label, guest_name, fault, contact, address, status, handle_note, created_time, operator
         ) VALUES (?1, 'damage', ?2, ?3, ?4, ?5, ?6, ?7, '', '', ?8, ?9, ?10, ?11)`)
-          .bind(d.id, d.periId, d.periName, d.qty, d.sourceLabel || "", d.guestName || "", d.faultDesc || d.fault || "", d.status || "pending", d.handleNote || "", d.time, d.operator || "")
+          .bind(d.id, d.periId, d.periName, d.qty, d.sourceLabel || "", d.guestName || "", d.fault || d.faultDesc || d.reason || "", d.status || "pending", d.handleNote || "", d.time, d.operator || "")
       );
     });
     (st.repairItems || []).forEach(rp => {
