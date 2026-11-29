@@ -6097,6 +6097,73 @@ function recalcCafeMultiSummary() {
   }
 }
 
+// 18位中国居民身份证真伪核验（行政区划 + 出生日期与闰年 + GB 11643-1999 校验码）
+function verifyChineseIdCard18(idCard) {
+  const s = (idCard || '').trim().toUpperCase();
+  if (!/^\d{17}[\dX]$/.test(s)) {
+    return { valid: false, reason: '格式错误：须为18位数字或末位X' };
+  }
+  const provMap = {
+    '11':'北京','12':'天津','13':'河北','14':'山西','15':'内蒙古',
+    '21':'辽宁','22':'吉林','23':'黑龙江','31':'上海','32':'江苏',
+    '33':'浙江','34':'安徽','35':'福建','36':'江西','37':'山东',
+    '41':'河南','42':'湖北','43':'湖南','44':'广东','45':'广西','46':'海南',
+    '50':'重庆','51':'四川','52':'贵州','53':'云南','54':'西藏',
+    '61':'陕西','62':'甘肃','63':'青海','64':'宁夏','65':'新疆'
+  };
+  const areaCode = s.slice(0, 6);
+  const provName = provMap[s.slice(0, 2)];
+  if (!provName || s.slice(2, 6) === '0000') {
+    return { valid: false, reason: `行政区划码（${areaCode}）无效或不存在` };
+  }
+
+  const year = parseInt(s.slice(6, 10), 10);
+  const month = parseInt(s.slice(10, 12), 10);
+  const day = parseInt(s.slice(12, 14), 10);
+  if (year < 1900 || year > 2026 || month < 1 || month > 12 || day < 1 || day > 31) {
+    return { valid: false, reason: `出生日期（${year}-${String(month).padStart(2,'0')}-${String(day).padStart(2,'0')}）不合法` };
+  }
+  const dt = new Date(year, month - 1, day);
+  if (dt.getFullYear() !== year || dt.getMonth() !== month - 1 || dt.getDate() !== day) {
+    return { valid: false, reason: `出生日期（${year}-${String(month).padStart(2,'0')}-${String(day).padStart(2,'0')}）无效（如非闰年2月29日）` };
+  }
+
+  const weights = [7, 9, 10, 5, 8, 4, 2, 1, 6, 3, 7, 9, 10, 5, 8, 4, 2];
+  const checkCodes = ['1', '0', 'X', '9', '8', '7', '6', '5', '4', '3', '2'];
+  let sum = 0;
+  for (let i = 0; i < 17; i++) {
+    sum += parseInt(s[i], 10) * weights[i];
+  }
+  const expected = checkCodes[sum % 11];
+  if (s[17] !== expected) {
+    return { valid: false, reason: `校验码不匹配（第18位应为 ${expected}，实际为 ${s[17]}），假证/错号拦截` };
+  }
+
+  const gender = (parseInt(s[16], 10) % 2 === 1) ? '男' : '女';
+  return {
+    valid: true,
+    reason: `核验通过：${provName} · ${year}-${String(month).padStart(2,'0')}-${String(day).padStart(2,'0')} · ${gender}`
+  };
+}
+
+function onCafeIdCardInput() {
+  const val = document.getElementById('cafeIdCard').value.trim();
+  const hint = document.getElementById('cafeIdVerifyHint');
+  if (!val) {
+    hint.className = 'alert-box alert-info';
+    hint.textContent = '请输入18位身份证号进行核验';
+    return;
+  }
+  const res = verifyChineseIdCard18(val);
+  if (res.valid) {
+    hint.className = 'alert-box alert-success';
+    hint.textContent = '✓ ' + res.reason;
+  } else {
+    hint.className = 'alert-box alert-danger';
+    hint.textContent = '✕ ' + res.reason;
+  }
+}
+  
 function submitCafeRent() {
   reconcileAllPeripherals();
   const guestName = document.getElementById('cafeGuestName').value.trim();
@@ -6110,6 +6177,12 @@ function submitCafeRent() {
 
   if (!guestName || !machineNo || !idCard || !phone) {
     showToast('请完整填写网吧客人姓名、机号、身份证号和手机号', 'error');
+    return;
+  }
+
+  const idCheck = verifyChineseIdCard18(idCard);
+  if (!idCheck.valid) {
+    showToast('身份证真伪核验未通过：' + idCheck.reason, 'error');
     return;
   }
 
