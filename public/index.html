@@ -6915,169 +6915,162 @@ function submitAddRoom() {
   renderAll();
 }
 
-// ==================== 9. 系统设置（线下渠道停用/修改/删除/排序 + 外设分类增删改/排序） ====================
+// ==================== 9. 收银与平台设置（线下渠道停用/修改/删除/排序 + 外设分类增删改/排序） ====================
 function renderSettingsPage() {
-  const isAdmin = state.role === 'admin' || state.role === 'super_admin';
+  const isAdmin = state.role === 'admin';
   const container = document.getElementById('settingsPageContainer');
 
   container.innerHTML = `
-    <div class="form-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:16px;align-items:start;">
-      <!-- 1. 旅馆业登记网页按房号自动抓取配置 -->
-      <div class="card">
-        <div style="font-weight:700;font-size:15px;margin-bottom:4px;">旅馆业登记网页按房号自动抓取配置</div>
-        <div style="font-size:12px;color:#64748B;margin-bottom:12px;">办理入住时按房号匹配旅馆业登记网页客人信息，跳过脱敏小眼睛自动填入姓名、身份证号和电话号码。</div>
-        <div class="form-grid">
-          <div class="form-group">
-            <label class="form-label">自动抓取开关</label>
-            <select id="cfgPoliceEnabled" ${isAdmin ? '' : 'disabled'}>
-              <option value="true" ${state.policeAuto.enabled ? 'selected' : ''}>开启（在线按房号抓取）</option>
-              <option value="false" ${!state.policeAuto.enabled ? 'selected' : ''}>暂停</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label class="form-label">打开入住弹窗时立即按房号抓取</label>
-            <select id="cfgPoliceAutoOpen" ${isAdmin ? '' : 'disabled'}>
-              <option value="true" ${state.policeAuto.autoOnOpen ? 'selected' : ''}>是（打开弹窗/切房号即抓）</option>
-              <option value="false" ${!state.policeAuto.autoOnOpen ? 'selected' : ''}>否（手动点重新抓取）</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label class="form-label">后台轮询间隔（秒）</label>
-            <input type="number" id="cfgPoliceInterval" value="${state.policeAuto.intervalSec}" ${isAdmin ? '' : 'disabled'}>
-          </div>
-          <div class="form-group">
-            <label class="form-label">旅馆业登记网页地址</label>
-            <input type="text" id="cfgPoliceUrl" value="${state.policeAuto.portalUrl}" ${isAdmin ? '' : 'disabled'}>
-          </div>
+    <div class="card" style="margin-bottom:16px;">
+      <div style="font-weight:700;font-size:16px;margin-bottom:4px;">旅馆业登记网页按房号自动抓取配置</div>
+      <div style="font-size:12px;color:#64748B;margin-bottom:12px;">办理入住时按房号匹配旅馆业登记网页客人信息，跳过脱敏小眼睛自动填入姓名、身份证号和电话号码。</div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label">自动抓取开关</label>
+          <select id="cfgPoliceEnabled" ${isAdmin ? '' : 'disabled'}>
+            <option value="true" ${state.policeAuto.enabled ? 'selected' : ''}>开启（在线按房号抓取）</option>
+            <option value="false" ${!state.policeAuto.enabled ? 'selected' : ''}>暂停</option>
+          </select>
         </div>
-        <div style="margin-top:12px;text-align:right;">
-          <button class="btn-primary" ${isAdmin ? '' : 'disabled'} onclick="savePoliceSettings()">保存抓取设置</button>
+        <div class="form-group">
+          <label class="form-label">打开入住弹窗时立即按房号抓取</label>
+          <select id="cfgPoliceAutoOpen" ${isAdmin ? '' : 'disabled'}>
+            <option value="true" ${state.policeAuto.autoOnOpen ? 'selected' : ''}>是（打开弹窗/切房号即抓）</option>
+            <option value="false" ${!state.policeAuto.autoOnOpen ? 'selected' : ''}>否（手动点重新抓取）</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">后台轮询间隔（秒）</label>
+          <input type="number" id="cfgPoliceInterval" value="${state.policeAuto.intervalSec}" ${isAdmin ? '' : 'disabled'}>
+        </div>
+        <div class="form-group">
+          <label class="form-label">旅馆业登记网页地址</label>
+          <input type="text" id="cfgPoliceUrl" value="${state.policeAuto.portalUrl}" ${isAdmin ? '' : 'disabled'}>
         </div>
       </div>
+      <div style="margin-top:12px;text-align:right;">
+        <button class="btn-primary" ${isAdmin ? '' : 'disabled'} onclick="savePoliceSettings()">保存抓取设置</button>
+      </div>
+    </div>
 
-      <!-- 2. 线下收款渠道管理：支持停用、修改、删除和重新排序 -->
-      <div class="card">
-        <div style="font-weight:700;font-size:15px;margin-bottom:4px;">线下收款渠道管理</div>
-        <div style="font-size:12px;color:#64748B;margin-bottom:10px;">控制前台办理入住、换房调差、续住及网吧外设租借可选的线下收款渠道（管理员可修改、删除、停用与排序）。</div>
-        <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;">
-          ${state.offlineChannels.map((c, idx) => `
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;padding:9px 12px;">
-              <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:180px;">
-                <span class="badge ch-offline">线下 #${idx + 1}</span>
-                <input type="text" id="offChName_${c.id}" value="${c.name}" ${isAdmin ? '' : 'disabled'} style="height:34px !important;line-height:32px !important;font-size:14px !important;padding:0 8px !important;max-width:190px;">
-              </div>
-              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                <span class="badge ${c.enabled ? 'badge-free' : 'badge-cleaning'}">${c.enabled ? '已启用' : '已停用'}</span>
-                <button type="button" class="btn-secondary btn-sm" ${isAdmin && idx > 0 ? '' : 'disabled'} onclick="moveOfflineChannel('${c.id}', -1)" title="上移">↑</button>
-                <button type="button" class="btn-secondary btn-sm" ${isAdmin && idx < state.offlineChannels.length - 1 ? '' : 'disabled'} onclick="moveOfflineChannel('${c.id}', 1)" title="下移">↓</button>
-                <button type="button" class="btn-indigo-soft btn-sm" ${isAdmin ? '' : 'disabled'} onclick="renameOfflineChannel('${c.id}')">修改</button>
-                <button type="button" class="btn-amber-soft btn-sm" ${isAdmin ? '' : 'disabled'} onclick="toggleOfflineChannel('${c.id}')">${c.enabled ? '停用' : '启用'}</button>
-                <button type="button" class="btn-rose-soft btn-sm" ${isAdmin ? '' : 'disabled'} onclick="deleteOfflineChannel('${c.id}')">删除</button>
-              </div>
+    <!-- 线下收款渠道管理：支持停用、修改、删除和重新排序 -->
+    <div class="card" style="margin-bottom:16px;">
+      <div style="font-weight:700;font-size:15px;margin-bottom:4px;">线下收款渠道管理（管理员可停用、修改、删除和重新排序）</div>
+      <div style="font-size:12px;color:#64748B;margin-bottom:10px;">修改名称、启用/停用、上移/下移排序或删除后，办理入住、续住、换房与网吧租借下拉框立即同步。</div>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;">
+        ${state.offlineChannels.map((c, idx) => `
+          <div style="display:flex;align-items:center;justify-content:space-between;background:#F8FAFC;padding:8px 12px;border-radius:10px;border:1px solid #E2E8F0;gap:8px;flex-wrap:wrap;">
+            <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:220px;">
+              <span class="badge badge-cleaning">#${idx + 1}</span>
+              <input type="text" id="offChName_${c.id}" value="${c.name}" ${isAdmin ? '' : 'disabled'} style="max-width:220px;height:36px !important;line-height:34px !important;font-size:14px !important;">
+              <span class="badge ${c.enabled ? 'badge-free' : 'badge-cleaning'}">${c.enabled ? '已启用' : '已停用'}</span>
             </div>
-          `).join('')}
-        </div>
-        <div style="display:flex;gap:8px;">
-          <input type="text" id="newOfflineChannelInput" placeholder="输入新线下收款渠道，如：对公转账 / 刷脸支付" ${isAdmin ? '' : 'disabled'}>
-          <button class="btn-primary" style="flex-shrink:0;" ${isAdmin ? '' : 'disabled'} onclick="addOfflineChannel()">+ 添加渠道</button>
-        </div>
-      </div>
-
-      <!-- 3. 外设分类管理：支持增加、删除、修改和排序 -->
-      <div class="card">
-        <div style="font-weight:700;font-size:15px;margin-bottom:4px;">外设分类管理</div>
-        <div style="font-size:12px;color:#64748B;margin-bottom:10px;">调整外设分类顺序或增删改分类名称后，外设库存管理、酒店租借与网吧租借分类筛选立即同步。</div>
-        <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;">
-          ${state.peripheralCategories.map((cat, idx) => `
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;padding:9px 12px;">
-              <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:180px;">
-                <span class="badge badge-occupied">#${idx + 1}</span>
-                <input type="text" id="periCatEdit_${idx}" value="${cat}" ${isAdmin ? '' : 'disabled'} style="height:34px !important;line-height:32px !important;font-size:14px !important;padding:0 8px !important;max-width:190px;">
-              </div>
-              <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                <button type="button" class="btn-secondary btn-sm" ${isAdmin && idx > 0 ? '' : 'disabled'} onclick="movePeriCategory(${idx}, -1)" title="上移">↑</button>
-                <button type="button" class="btn-secondary btn-sm" ${isAdmin && idx < state.peripheralCategories.length - 1 ? '' : 'disabled'} onclick="movePeriCategory(${idx}, 1)" title="下移">↓</button>
-                <button type="button" class="btn-indigo-soft btn-sm" ${isAdmin ? '' : 'disabled'} onclick="renamePeriCategory(${idx})">修改</button>
-                <button type="button" class="btn-rose-soft btn-sm" ${isAdmin ? '' : 'disabled'} onclick="deletePeriCategory(${idx})">删除</button>
-              </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="btn-secondary btn-sm" ${isAdmin && idx > 0 ? '' : 'disabled'} onclick="moveOfflineChannel('${c.id}', -1)">上移</button>
+              <button class="btn-secondary btn-sm" ${isAdmin && idx < state.offlineChannels.length - 1 ? '' : 'disabled'} onclick="moveOfflineChannel('${c.id}', 1)">下移</button>
+              <button class="btn-indigo-soft btn-sm" ${isAdmin ? '' : 'disabled'} onclick="renameOfflineChannel('${c.id}')">保存修改</button>
+              <button class="btn-amber-soft btn-sm" ${isAdmin ? '' : 'disabled'} onclick="toggleOfflineChannel('${c.id}')">${c.enabled ? '停用' : '启用'}</button>
+              <button class="btn-danger btn-sm" ${isAdmin ? '' : 'disabled'} onclick="deleteOfflineChannel('${c.id}')">删除</button>
             </div>
-          `).join('')}
-        </div>
-        <div style="display:flex;gap:8px;">
-          <input type="text" id="newPeriCategoryInput" placeholder="输入新外设分类名称，如：直播声卡 / 显示器支架" ${isAdmin ? '' : 'disabled'}>
-          <button class="btn-primary" style="flex-shrink:0;" ${isAdmin ? '' : 'disabled'} onclick="addPeriCategory()">+ 添加分类</button>
-        </div>
+          </div>
+        `).join('')}
       </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <input type="text" id="newOfflineChannelInput" placeholder="输入新线下收款渠道，如：对公转账 / 刷脸支付" ${isAdmin ? '' : 'disabled'} style="max-width:300px;">
+        <button class="btn-primary" ${isAdmin ? '' : 'disabled'} onclick="addOfflineChannel()">+ 添加线下渠道</button>
+      </div>
+    </div>
 
-      <!-- 4. 线上核销平台管理 -->
-      <div class="card">
-        <div style="font-weight:700;font-size:15px;margin-bottom:4px;">线上核销平台管理</div>
-        <div style="font-size:12px;color:#64748B;margin-bottom:10px;">支持抖音来客、美团、携程、高德酒店等线上平台接入与订单核销。</div>
-        <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;">
-          ${state.otaPlatforms.map(p => `
-            <div style="display:flex;align-items:center;justify-content:space-between;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;padding:9px 12px;">
-              <div style="display:flex;align-items:center;gap:8px;">
-                <span class="badge ${typeof getChannelBadgeClass === 'function' ? getChannelBadgeClass(p.name) : 'badge-occupied'}">线上</span>
-                <strong>${p.name}</strong>
-              </div>
-              <div style="display:flex;align-items:center;gap:6px;">
-                <span class="badge ${p.enabled ? 'badge-free' : 'badge-cleaning'}">${p.enabled ? '已启用' : '已停用'}</span>
-                <button class="btn-secondary btn-sm" ${isAdmin ? '' : 'disabled'} onclick="toggleOtaPlatform('${p.id}')">${p.enabled ? '停用' : '启用'}</button>
-              </div>
+    <!-- 外设分类管理：支持增加、删除、修改和排序 -->
+    <div class="card" style="margin-bottom:16px;">
+      <div style="font-weight:700;font-size:15px;margin-bottom:4px;">外设分类管理（支持增加、删除、修改和排序）</div>
+      <div style="font-size:12px;color:#64748B;margin-bottom:10px;">调整外设分类顺序或增删改分类名称后，外设库存管理、酒店租借与网吧租借分类筛选立即同步。</div>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;">
+        ${state.peripheralCategories.map((cat, idx) => `
+          <div style="display:flex;align-items:center;justify-content:space-between;background:#F8FAFC;padding:8px 12px;border-radius:10px;border:1px solid #E2E8F0;gap:8px;flex-wrap:wrap;">
+            <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:210px;">
+              <span class="badge badge-occupied">#${idx + 1}</span>
+              <input type="text" id="periCatEdit_${idx}" value="${cat}" ${isAdmin ? '' : 'disabled'} style="max-width:200px;height:36px !important;line-height:34px !important;font-size:14px !important;">
             </div>
-          `).join('')}
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="btn-secondary btn-sm" ${isAdmin && idx > 0 ? '' : 'disabled'} onclick="movePeriCategory(${idx}, -1)">上移</button>
+              <button class="btn-secondary btn-sm" ${isAdmin && idx < state.peripheralCategories.length - 1 ? '' : 'disabled'} onclick="movePeriCategory(${idx}, 1)">下移</button>
+              <button class="btn-indigo-soft btn-sm" ${isAdmin ? '' : 'disabled'} onclick="renamePeriCategory(${idx})">修改分类</button>
+              <button class="btn-danger btn-sm" ${isAdmin ? '' : 'disabled'} onclick="deletePeriCategory(${idx})">删除分类</button>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <input type="text" id="newPeriCategoryInput" placeholder="输入新外设分类名称，如：直播声卡 / 显示器支架" ${isAdmin ? '' : 'disabled'} style="max-width:300px;">
+        <button class="btn-primary" ${isAdmin ? '' : 'disabled'} onclick="addPeriCategory()">+ 添加外设分类</button>
+      </div>
+    </div>
+
+    <!-- 员工与管理员账号管理（持久化存储在 D1 数据库 users 表） -->
+    <div class="card" style="margin-bottom:16px;">
+      <div style="font-weight:700;font-size:15px;margin-bottom:4px;">员工与管理员账号管理（云端数据库验证 · 支持新增、改密、改角色与停启用）</div>
+      <div style="font-size:12px;color:#64748B;margin-bottom:10px;">普通收银员账号与管理员账号各自独立，密码经加盐哈希后保存至云端数据库。</div>
+      <div class="table-wrap" style="margin-bottom:12px;">
+        <table>
+          <thead>
+            <tr>
+              <th>登录账号</th>
+              <th>显示姓名</th>
+              <th>权限角色</th>
+              <th>状态</th>
+              <th>重置新密码</th>
+              <th>管理员操作</th>
+            </tr>
+          </thead>
+          <tbody id="settingsUsersTableBody">
+            <tr><td colspan="6" style="text-align:center;color:#94A3B8;">正在加载账号列表...</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));align-items:end;background:#F8FAFC;padding:12px;border-radius:10px;border:1px solid #E2E8F0;">
+        <div class="form-group">
+          <label class="form-label">新登录账号 *</label>
+          <input type="text" id="newAccountUsername" placeholder="如：shouyin02" ${isAdmin ? '' : 'disabled'}>
         </div>
-        <div style="display:flex;gap:8px;">
-          <input type="text" id="newOtaPlatformInput" placeholder="新增线上核销平台，如：飞猪/小红书" ${isAdmin ? '' : 'disabled'}>
-          <button class="btn-primary" style="flex-shrink:0;" ${isAdmin ? '' : 'disabled'} onclick="addOtaPlatform()">+ 添加平台</button>
+        <div class="form-group">
+          <label class="form-label">员工/店长姓名 *</label>
+          <input type="text" id="newAccountDisplayName" placeholder="如：林娜" ${isAdmin ? '' : 'disabled'}>
+        </div>
+        <div class="form-group">
+          <label class="form-label">账号角色 *</label>
+          <select id="newAccountRole" ${isAdmin ? '' : 'disabled'}>
+            <option value="cashier">普通收银员 (cashier)</option>
+            <option value="admin">管理员 (admin)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">初始登录密码 *</label>
+          <input type="password" id="newAccountPassword" placeholder="至少6位密码" ${isAdmin ? '' : 'disabled'}>
+        </div>
+        <div class="form-group">
+          <button type="button" class="btn-primary" ${isAdmin ? '' : 'disabled'} onclick="submitCreateDbUser()">+ 新增数据库账号</button>
         </div>
       </div>
+    </div>
 
-      <!-- 5. 员工与管理员账号管理 -->
-      <div class="card" style="grid-column: 1 / -1;">
-        <div style="font-weight:700;font-size:15px;margin-bottom:4px;">员工与管理员账号管理（云端数据库验证 · 支持新增、改密、改角色与停启用）</div>
-        <div style="font-size:12px;color:#64748B;margin-bottom:10px;">普通收银员账号与管理员账号各自独立，密码经加盐哈希后保存至云端数据库。</div>
-        <div class="table-wrap" style="margin-bottom:12px;">
-          <table>
-            <thead>
-              <tr>
-                <th>登录账号</th>
-                <th>显示姓名</th>
-                <th>权限角色</th>
-                <th>状态</th>
-                <th>重置新密码</th>
-                <th>管理员操作</th>
-              </tr>
-            </thead>
-            <tbody id="settingsUsersTableBody">
-              <tr><td colspan="6" style="text-align:center;color:#94A3B8;">正在加载账号列表...</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <div class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));align-items:end;background:#F8FAFC;padding:12px;border-radius:10px;border:1px solid #E2E8F0;">
-          <div class="form-group">
-            <label class="form-label">新登录账号 *</label>
-            <input type="text" id="newAccountUsername" placeholder="如：shouyin02" ${isAdmin ? '' : 'disabled'}>
+    <!-- 线上核销平台管理 -->
+    <div class="card">
+      <div style="font-weight:700;font-size:15px;margin-bottom:10px;">线上核销平台管理</div>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;">
+        ${state.otaPlatforms.map(p => `
+          <div style="display:flex;align-items:center;justify-content:space-between;background:#F8FAFC;padding:8px 12px;border-radius:10px;border:1px solid #E2E8F0;">
+            <div>
+              <strong>${p.name}</strong>
+              <span class="badge ${p.enabled ? 'badge-free' : 'badge-cleaning'}" style="margin-left:8px;">${p.enabled ? '已启用' : '已停用'}</span>
+            </div>
+            <button class="btn-secondary btn-sm" ${isAdmin ? '' : 'disabled'} onclick="toggleOtaPlatform('${p.id}')">${p.enabled ? '停用' : '启用'}</button>
           </div>
-          <div class="form-group">
-            <label class="form-label">员工/店长姓名 *</label>
-            <input type="text" id="newAccountDisplayName" placeholder="如：林娜" ${isAdmin ? '' : 'disabled'}>
-          </div>
-          <div class="form-group">
-            <label class="form-label">账号角色 *</label>
-            <select id="newAccountRole" ${isAdmin ? '' : 'disabled'}>
-              <option value="cashier">普通收银员 (cashier)</option>
-              <option value="admin">管理员 (admin)</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label class="form-label">初始登录密码 *</label>
-            <input type="password" id="newAccountPassword" placeholder="至少6位密码" ${isAdmin ? '' : 'disabled'}>
-          </div>
-          <div class="form-group">
-            <button type="button" class="btn-primary" ${isAdmin ? '' : 'disabled'} onclick="submitCreateDbUser()">+ 新增数据库账号</button>
-          </div>
-        </div>
+        `).join('')}
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <input type="text" id="newOtaPlatformInput" placeholder="输入新线上平台名称，如：飞猪旅行" ${isAdmin ? '' : 'disabled'} style="max-width:260px;">
+        <button class="btn-primary" ${isAdmin ? '' : 'disabled'} onclick="addOtaPlatform()">+ 添加线上平台</button>
       </div>
     </div>
   `;
