@@ -4649,7 +4649,8 @@ function submitDamageToFactoryRepair() {
   const contact = document.getElementById('dmgFactoryContactInput').value.trim();
   const address = document.getElementById('dmgFactoryAddressInput').value.trim();
   if (!fault) { showToast('请填写故障原因', 'error'); return; }
-  if (!contact) { showToast('请填写售后联系人或公司联系电话', 'error'); return; }
+  if (!contact) { showToast('请填写售后联系人或售后地址', 'error'); return; }
+  if (!address) { showToast('请填写联系电话', 'error'); return; }
 
   // [修改] 从外设报损清单移除，转入售后维修中清单
   state.damageList.splice(dmgIdx, 1);
@@ -5176,7 +5177,6 @@ function submitFinishRepair() {
   const note = document.getElementById('finishRepairNote').value.trim();
   if (!contact) { showToast('请填写售后联系人或售后地址', 'error'); return; }
   if (!note) { showToast('请填写返修 / 故障处理说明', 'error'); return; }
-  if (!address) { showToast('请填写联系电话', 'error'); return; }
 
   const p = state.peripherals.find(x => x.id === rp.periId);
   state.repairItems.splice(idx, 1);
