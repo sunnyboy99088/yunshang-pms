@@ -4319,8 +4319,8 @@ function renderPeripheralsPage() {
               <th>外设图示/名称</th>
               <th>送修数量</th>
               <th>故障原因</th>
-              <th>售后联系人/电话</th>
-              <th>售后地址</th>
+              <th>售后联系人/售后地址</th>
+              <th>联系电话</th>
               <th>送修时间</th>
               <th>返修处理</th>
             </tr>
@@ -4335,8 +4335,8 @@ function renderPeripheralsPage() {
                   </div>
                 </td>
                 <td><span class="badge badge-repair">${rp.qty} 件</span></td>
-                <td style="white-space:pre-wrap;word-break:break-word;min-width:160px;max-width:260px;line-height:1.5;">${rp.fault}</td>
-                <td><strong>${rp.contact}</strong></td>
+                <td style="white-space:normal;min-width:160px;max-width:260px;color:#991B1B;font-weight:500;">${rp.fault}</td>
+                <td>${rp.contact}</td>
                 <td style="white-space:pre-wrap;word-break:break-word;min-width:160px;max-width:260px;line-height:1.5;">${rp.address || '—'}</td>
                 <td>${formatFullDateTimeStr(rp.sendTime)}</td>
                 <td>
