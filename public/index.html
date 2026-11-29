@@ -4277,7 +4277,7 @@ function renderPeripheralsPage() {
               <th>外设图示/名称</th>
               <th>报损数量</th>
               <th>时间</th>
-              <th>外设故障说明</th>
+              <th style="min-width:280px;">外设故障说明</th>
               <th>管理员处理</th>
             </tr>
           </thead>
@@ -4294,10 +4294,12 @@ function renderPeripheralsPage() {
                 </td>
                 <td><span class="badge badge-overdue">${d.qty} 件</span></td>
                 <td>${formatFullDateTimeStr(d.time)}</td>
-                <td style="white-space:normal;min-width:160px;max-width:260px;color:#991B1B;font-weight:500;">${d.faultDesc || '未填写说明'}</td>
-                <td style="display:flex;gap:6px;flex-wrap:wrap;">
-                  <button class="btn-success btn-sm" ${isAdmin ? '' : 'disabled'} onclick="repairDamagedItem('${d.id}')">报损修复</button>
-                  <button class="btn-warning btn-sm" ${isAdmin ? '' : 'disabled'} onclick="openDamageToFactoryModal('${d.id}')">返厂维修</button>
+                <td style="white-space:pre-wrap;word-break:break-word;min-width:280px;max-width:480px;line-height:1.5;color:#991B1B;font-weight:500;">${d.faultDesc || '未填写说明'}</td>
+                <td>
+                  <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                    <button class="btn-success btn-sm" ${isAdmin ? '' : 'disabled'} onclick="repairDamagedItem('${d.id}')">报损修复</button>
+                    <button class="btn-warning btn-sm" ${isAdmin ? '' : 'disabled'} onclick="openDamageToFactoryModal('${d.id}')">返厂维修</button>
+                  </div>
                 </td>
               </tr>
             `).join('')}
