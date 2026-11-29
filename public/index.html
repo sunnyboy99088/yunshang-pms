@@ -6172,12 +6172,13 @@ function submitCafeRent() {
   renderAll();
 }
 
-function returnCafeRent(cfId) {
+function returnCafeRent(cfId, action, overrideQty = null) {
   const idx = state.cafeRentals.findIndex(c => c.id === cfId);
   if (idx === -1) return;
   const cf = state.cafeRentals[idx];
   const qtyInp = document.getElementById('cafeSettleQty_' + cfId);
   const actualQty = Math.max(1, Math.min(cf.qty, parseInt(qtyInp?.value, 10) || cf.qty));
+  const settleQty = Math.max(1, Math.min(cf.qty, actualQty));
 
   if (action === 'return') {
     state.peripheralBorrowLogs.unshift({
