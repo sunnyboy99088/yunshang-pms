@@ -1462,15 +1462,37 @@
     </div>
     <div class="modal-body">
       <div class="alert-box alert-warn" id="extRuleNotice"></div>
+
+      <!-- [新增] 续住方式切换：支持线下收款续住与线上平台订单续住 -->
+      <div class="seg-tabs" style="margin-bottom:12px;">
+        <button type="button" class="seg-tab active" id="tabExtOffline" onclick="switchExtendPayMode('offline')">线下收款续住</button>
+        <button type="button" class="seg-tab" id="tabExtOnline" onclick="switchExtendPayMode('online')">线上平台订单续住</button>
+      </div>
+
       <div class="form-grid">
         <div class="form-group">
           <label class="form-label">原应退房时间（顺延基准）</label>
           <input type="text" id="extOrigCheckout" readonly>
         </div>
-        <div class="form-group">
+        <div class="form-group" id="extDailyPriceGroup">
           <label class="form-label">当前房价（元/天）</label>
           <input type="number" id="extDailyPrice" readonly>
         </div>
+
+        <!-- [新增] 线上平台订单续住控件组 -->
+        <div class="form-group" id="extOnlinePlatformGroup" style="display:none;">
+          <label class="form-label">线上续住平台</label>
+          <select id="extOnlinePlatform" onchange="onExtOnlinePlatformChange()"></select>
+        </div>
+        <div class="form-group" id="extOnlineOrderPickerGroup" style="display:none;">
+          <label class="form-label">该平台未核销线上订单</label>
+          <select id="extOnlineOrderSelect" onchange="onSelectExtPlatformOrder()"></select>
+        </div>
+        <div class="form-group full" id="extOnlineOrderNoGroup" style="display:none;">
+          <label class="form-label">续住平台订单号</label>
+          <input type="text" id="extOnlineOrderNo" readonly>
+        </div>
+
         <div class="form-group">
           <label class="form-label" id="extDaysCapLabel">续住天数*</label>
           <div class="stepper-group">
@@ -1483,19 +1505,22 @@
           <label class="form-label">新退房时间</label>
           <input type="text" id="extNewCheckout" readonly>
         </div>
-        <div class="form-group">
+        <div class="form-group" id="extChannelGroup">
           <label class="form-label">收款渠道</label>
           <select id="extChannel"></select>
         </div>
         <div class="form-group">
-          <label class="form-label">本次续住房费（元）</label>
+          <label class="form-label" id="extFeeLabel">本次续住房费（元）</label>
           <input type="number" id="extFee" readonly>
         </div>
       </div>
+
+      <!-- [新增] 线上订单重复核销拦截提示 -->
+      <div id="extOnlineWarn" class="alert-box alert-danger" style="display:none;margin-top:10px;"></div>
     </div>
     <div class="modal-footer">
       <button class="btn-secondary" onclick="closeModal('extendModal')">取消</button>
-      <button class="btn-primary" onclick="submitExtend()">确认续住</button>
+      <button class="btn-primary" id="extSubmitBtn" onclick="submitExtend()">确认续住</button>
     </div>
   </div>
 </div>
@@ -3982,21 +4007,33 @@ function submitSwapRoom() {
 }
 
 // ==================== 独立【续住办理】弹窗 ====================
+// [新增] 续住弹窗模式状态（'offline' | 'online'）
+let __extPayMode = 'offline';
+
 function openExtendModal(roomId) {
   state.modalCtx.extRoomId = roomId;
   const room = state.rooms.find(r => r.id === roomId);
   if (!room || !room.stay) return;
 
+  __extPayMode = 'offline';
   const maxDays = getEffectiveMaxCheckInDays(room);
   const extDaysInp = document.getElementById('extDays');
   extDaysInp.value = 1;
   extDaysInp.max = maxDays;
-  
+
   document.getElementById('extTitle').textContent = `${roomId}房（${room.stay.guestName}）· 续住办理`;
   document.getElementById('extOrigCheckout').value = room.stay.checkoutTime;
   document.getElementById('extDailyPrice').value = room.todayDayPrice;
-  document.getElementById('extDays').value = 1;
-  document.getElementById('extChannel').innerHTML = state.offlineChannels.filter(c => c.enabled).map(c => `<option value="${c.name}">${c.name}</option>`).join('');
+  document.getElementById('extChannel').innerHTML = state.offlineChannels
+    .filter(c => c.enabled)
+    .map(c => `<option value="${c.name}">${c.name}</option>`)
+    .join('');
+
+  // [新增] 初始化线上核销平台下拉框
+  const activePlats = state.otaPlatforms.filter(p => p.enabled);
+  document.getElementById('extOnlinePlatform').innerHTML = activePlats.length
+    ? activePlats.map(p => `<option value="${p.name}">${p.name}</option>`).join('')
+    : '<option value="">暂无启用线上平台</option>';
 
   const isDiscountToday = Number(room.todayDayPrice) < Number(room.defaultDayPrice);
   const capLabel = document.getElementById('extDaysCapLabel');
@@ -4005,32 +4042,127 @@ function openExtendModal(roomId) {
       ? `续住天数*（今日房价低于默认房价，最大可填 ${maxDays} 天）`
       : `续住天数*（最大可填 ${maxDays} 天）`;
   }
-  
+
   const vs = getRoomVisualStatus(room);
   const notice = document.getElementById('extRuleNotice');
-  const priceRuleTip = isDiscountToday
-    ? `<br><strong>天数限制：</strong>当前今日房价 ¥${room.todayDayPrice} < 默认房价 ¥${room.defaultDayPrice}，续住最多可填 <strong>${maxDays}</strong> 天。`
-    : `<br><strong>天数限制：</strong>当前今日房价 ¥${room.todayDayPrice} ≥ 默认房价 ¥${room.defaultDayPrice}，续住最多可填 <strong>60</strong> 天。`;
-  
   if (vs.code === 'overdue') {
-    notice.innerHTML = `<strong>欠费顺延规则：</strong>原应退房时间为 <strong>${room.stay.checkoutTime}</strong>（已超时欠费）。新退房日期严格从原应退房日 <strong>${room.stay.checkoutTime.slice(0,10)}</strong> 起算累加。`;
+    notice.innerHTML = `<strong>欠费顺延规则：</strong>原应退房时间为 <strong>${room.stay.checkoutTime}</strong>（已超时欠费）。新退房日期严格从原应退房日 <strong>${room.stay.checkoutTime.slice(0, 10)}</strong> 起算累加；支持线下收款或线上平台订单续住。`;
   } else {
-    notice.innerHTML = `新退房时间从原应退房时间 <strong>${room.stay.checkoutTime}</strong> 往后顺延。`;
+    notice.innerHTML = `新退房时间从原应退房时间 <strong>${room.stay.checkoutTime}</strong> 往后顺延；支持线下收款或线上平台订单续住。`;
   }
 
-  recalcExtend();
+  switchExtendPayMode('offline');
   openModal('extendModal');
+}
+
+// [新增] 切换线下续住 / 线上平台订单续住
+function switchExtendPayMode(mode) {
+  __extPayMode = mode;
+  const isOff = mode === 'offline';
+  document.getElementById('tabExtOffline')?.classList.toggle('active', isOff);
+  document.getElementById('tabExtOnline')?.classList.toggle('active', !isOff);
+
+  document.getElementById('extDailyPriceGroup').style.display = isOff ? 'flex' : 'none';
+  document.getElementById('extChannelGroup').style.display = isOff ? 'flex' : 'none';
+
+  document.getElementById('extOnlinePlatformGroup').style.display = !isOff ? 'flex' : 'none';
+  document.getElementById('extOnlineOrderPickerGroup').style.display = !isOff ? 'flex' : 'none';
+  document.getElementById('extOnlineOrderNoGroup').style.display = !isOff ? 'flex' : 'none';
+
+  const extDaysInp = document.getElementById('extDays');
+  const warnBox = document.getElementById('extOnlineWarn');
+  const submitBtn = document.getElementById('extSubmitBtn');
+
+  if (isOff) {
+    extDaysInp.readOnly = false;
+    document.getElementById('extFeeLabel').textContent = '本次续住房费（元）';
+    if (warnBox) warnBox.style.display = 'none';
+    if (submitBtn) submitBtn.disabled = false;
+    recalcExtend();
+  } else {
+    extDaysInp.readOnly = true;
+    document.getElementById('extFeeLabel').textContent = '线上续住结算底价（自动锁定）';
+    onExtOnlinePlatformChange();
+  }
+}
+
+// [新增] 按平台筛选线上续住订单
+function onExtOnlinePlatformChange() {
+  const plat = document.getElementById('extOnlinePlatform')?.value || '';
+  const orders = state.onlineOrders.filter(o => o.platform === plat && !o.used);
+  const sel = document.getElementById('extOnlineOrderSelect');
+  const warnBox = document.getElementById('extOnlineWarn');
+  const submitBtn = document.getElementById('extSubmitBtn');
+
+  if (!orders.length) {
+    sel.innerHTML = '<option value="">该平台暂无可用未核销订单</option>';
+    document.getElementById('extOnlineOrderNo').value = '';
+    document.getElementById('extFee').value = 0;
+    if (warnBox) {
+      warnBox.style.display = 'block';
+      warnBox.textContent = `【${plat}】暂无未核销线上订单，请先在平台下单或点击顶部“+ 模拟新线上订单”测试。`;
+    }
+    if (submitBtn) submitBtn.disabled = true;
+    recalcExtend();
+    return;
+  }
+
+  sel.innerHTML = orders.map(o =>
+    `<option value="${o.orderNo}">${o.orderNo} · ${o.guestName} (${o.days}晚 / 底价¥${o.bottomPrice})</option>`
+  ).join('');
+  if (warnBox) warnBox.style.display = 'none';
+  if (submitBtn) submitBtn.disabled = false;
+  onSelectExtPlatformOrder();
+}
+
+// [新增] 选中线上续住订单后带入天数与底价
+function onSelectExtPlatformOrder() {
+  const orderNo = document.getElementById('extOnlineOrderSelect')?.value || '';
+  const ord = state.onlineOrders.find(o => o.orderNo === orderNo);
+  const warnBox = document.getElementById('extOnlineWarn');
+  const submitBtn = document.getElementById('extSubmitBtn');
+  if (!ord) return;
+
+  if (ord.used) {
+    if (warnBox) {
+      warnBox.style.display = 'block';
+      warnBox.textContent = `防重复核销拦截：订单【${ord.orderNo}】已被使用，禁止重复续住核销。`;
+    }
+    if (submitBtn) submitBtn.disabled = true;
+    return;
+  }
+
+  if (warnBox) warnBox.style.display = 'none';
+  if (submitBtn) submitBtn.disabled = false;
+
+  document.getElementById('extOnlineOrderNo').value = ord.orderNo;
+  document.getElementById('extDays').value = Math.max(1, parseInt(ord.days, 10) || 1);
+  document.getElementById('extFee').value = ord.bottomPrice || 0;
+  recalcExtend();
 }
 
 function recalcExtend() {
   const room = state.rooms.find(r => r.id === state.modalCtx.extRoomId);
   if (!room || !room.stay) return;
+  const origDate = room.stay.checkoutTime.slice(0, 10);
+
+  // [修改] 线上平台续住：按订单天数顺延原应退房日，房费取订单底价
+  if (__extPayMode === 'online') {
+    const orderNo = document.getElementById('extOnlineOrderNo')?.value || '';
+    const ord = state.onlineOrders.find(o => o.orderNo === orderNo);
+    const days = Math.max(1, parseInt(document.getElementById('extDays').value, 10) || (ord ? ord.days : 1) || 1);
+    document.getElementById('extDays').value = days;
+    const newDate = addDaysStr(origDate, days);
+    document.getElementById('extNewCheckout').value = newDate + ' 14:00';
+    document.getElementById('extFee').value = ord ? (ord.bottomPrice || 0) : 0;
+    return;
+  }
+
   const maxDays = getEffectiveMaxCheckInDays(room);
   const extInp = document.getElementById('extDays');
   extInp.max = maxDays;
   const days = Math.max(1, Math.min(maxDays, parseInt(extInp.value, 10) || 1));
   extInp.value = days;
-  const origDate = room.stay.checkoutTime.slice(0, 10);
   const newDate = addDaysStr(origDate, days);
   document.getElementById('extNewCheckout').value = newDate + ' 14:00';
   document.getElementById('extFee').value = days * room.todayDayPrice;
@@ -4039,6 +4171,54 @@ function recalcExtend() {
 function submitExtend() {
   const room = state.rooms.find(r => r.id === state.modalCtx.extRoomId);
   if (!room || !room.stay) return;
+
+  // [新增] 线上平台订单续住提交与核销
+  if (__extPayMode === 'online') {
+    const platform = document.getElementById('extOnlinePlatform')?.value || '';
+    const orderNo = document.getElementById('extOnlineOrderNo')?.value || '';
+    const ord = state.onlineOrders.find(o => o.orderNo === orderNo);
+    if (!ord || ord.used) {
+      showToast('请选择有效的未核销线上续住订单', 'error');
+      return;
+    }
+
+    const days = Math.max(1, parseInt(ord.days, 10) || parseInt(document.getElementById('extDays').value, 10) || 1);
+    const newCheckout = document.getElementById('extNewCheckout').value;
+    const fee = parseFloat(ord.bottomPrice) || 0;
+
+    ord.used = true;
+    ord.usedRoom = `${room.id}(续住)`;
+
+    room.stay.stayType = 'day';
+    room.stay.days = (room.stay.days || 0) + days;
+    room.stay.fee += fee;
+    room.stay.checkoutTime = newCheckout;
+
+    state.ledger.unshift({
+      id: 'L' + Date.now(),
+      date: SYS_TODAY_STR,
+      time: SYS_NOW_STR.slice(11),
+      shift: state.currentShiftName,
+      roomId: room.id,
+      guestName: room.stay.guestName,
+      payMode: 'online',
+      channel: platform,
+      bizType: 'extend',
+      desc: `线上续住 ${days}天 (${orderNo}·至${newCheckout.slice(0, 10)})`,
+      stdFee: days * room.defaultDayPrice,
+      fee,
+      deposit: 0,
+      cashier: state.currentCashier,
+      auditStatus: 'auto_exempt',
+      locked: false
+    });
+
+    closeModal('extendModal');
+    showToast(`${room.id}房线上订单 ${orderNo} 续住 ${days} 天核销成功，新退房时间：${newCheckout}`, 'success');
+    renderAll();
+    return;
+  }
+
   const maxDays = getEffectiveMaxCheckInDays(room);
   const rawDays = parseInt(document.getElementById('extDays').value, 10) || 1;
   if (rawDays > maxDays) {
@@ -4068,7 +4248,7 @@ function submitExtend() {
     payMode: 'offline',
     channel,
     bizType: 'extend',
-    desc: `续住 ${days}天 (至${newCheckout.slice(0,10)})`,
+    desc: `续住 ${days}天 (至${newCheckout.slice(0, 10)})`,
     stdFee: days * room.defaultDayPrice,
     fee,
     deposit: 0,
@@ -5560,7 +5740,7 @@ function renderHandoverPage() {
     <tr>
       <td><strong>${l.roomId}房</strong></td>
       <td>${l.guestName}</td>
-      <td>${l.idCard}</td>
+      <td>${l.idCard || '—'}</td>
       <td><span class="badge ${getChannelBadgeClass(l.channel)}">${l.payMode === 'offline' ? '线下·' + l.channel : '线上·' + l.channel}</span></td>
       <td>${l.desc}</td>
       <td><strong style="color:${l.fee < 0 ? '#DC2626' : '#0F172A'}">${l.fee < 0 ? '-¥' + Math.abs(l.fee) : '¥' + l.fee}</strong></td>
@@ -5568,7 +5748,7 @@ function renderHandoverPage() {
       <td>${formatFullDateTimeStr(l.date + ' ' + l.time)}</td>
       <td>${l.cashier}</td>
     </tr>
-  `).join('') || '<tr><td colspan="8" style="text-align:center;color:#94A3B8;padding:18px;">本班暂无未锁定流水</td></tr>';
+  `).join('') || '<tr><td colspan="9" style="text-align:center;color:#94A3B8;padding:18px;">本班暂无未锁定流水</td></tr>';
 
   const isAdmin = state.role === 'admin';
   document.getElementById('handoverHistoryList').innerHTML = state.handoverSnapshots.map(h => {
