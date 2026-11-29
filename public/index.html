@@ -6174,31 +6174,65 @@ function submitCafeRent() {
   renderAll();
 }
 
-function returnCafeRent(cfId) {
-  const idx = state.cafeRentals.findIndex(c => c.id === cfId);
+function returnCafeRent(cfId, action = 'return', overrideQty = null) {
+  settleCafeRental(cfId, action, overrideQty);
+}
+
+function settleCafeRental(cfId, action, overrideQty = null) {
+  const idx = state.cafeRentals.findIndex(x => x.id === cfId);
   if (idx === -1) return;
   const cf = state.cafeRentals[idx];
   const qtyInp = document.getElementById('cafeSettleQty_' + cfId);
-  const actualQty = Math.max(1, Math.min(cf.qty, parseInt(qtyInp?.value, 10) || cf.qty));
+  const rawQty = overrideQty !== null ? overrideQty : (parseInt(qtyInp?.value, 10) || 1);
+  const settleQty = Math.max(1, Math.min(cf.qty, rawQty));
 
-  state.peripheralBorrowLogs.unshift({
-    id: 'PB' + Date.now(),
-    time: SYS_NOW_STR,
-    targetType: '网吧',
-    targetNo: cf.machineNo + '机',
-    guestName: cf.guestName,
-    periName: cf.periName,
-    qty: actualQty,
-    action: '归还',
-    amount: 0,
-    operator: state.currentUserLabel
-  });
-
-  cf.qty -= actualQty;
-  if (cf.qty <= 0) state.cafeRentals.splice(idx, 1);
-
-  reconcileAllPeripherals();
-  showToast(`网吧 ${cf.machineNo}机 已归还 ${actualQty} 件【${cf.periName}】`, 'success');
+  if (action === 'return') {
+    state.peripheralBorrowLogs.unshift({
+      id: 'PB' + Date.now(),
+      time: SYS_NOW_STR,
+      targetType: '网吧',
+      targetNo: cf.machineNo + '机',
+      guestName: cf.guestName,
+      periName: cf.periName,
+      qty: settleQty,
+      action: '归还',
+      amount: 0,
+      operator: state.currentUserLabel
+    });
+    cf.qty -= settleQty;
+    if (cf.qty <= 0) state.cafeRentals.splice(idx, 1);
+    reconcileAllPeripherals();
+    showToast(`网吧 ${cf.machineNo}机已归还 ${settleQty} 件【${cf.periName}】，剩余 ${Math.max(0, cf.qty)} 件继续在借`, 'success');
+  } else {
+    state.damageList.unshift({
+      id: 'DMG-' + Date.now().toString().slice(-5),
+      periId: cf.periId,
+      periName: cf.periName,
+      qty: settleQty,
+      sourceLabel: `网吧 ${cf.machineNo}机`,
+      guestName: cf.guestName,
+      time: SYS_NOW_STR,
+      operator: state.currentUserLabel,
+      status: 'pending',
+      handleNote: ''
+    });
+    state.peripheralBorrowLogs.unshift({
+      id: 'PB' + Date.now(),
+      time: SYS_NOW_STR,
+      targetType: '网吧',
+      targetNo: cf.machineNo + '机',
+      guestName: cf.guestName,
+      periName: cf.periName,
+      qty: settleQty,
+      action: '损坏报损（不扣押金）',
+      amount: 0,
+      operator: state.currentUserLabel
+    });
+    cf.qty -= settleQty;
+    if (cf.qty <= 0) state.cafeRentals.splice(idx, 1);
+    reconcileAllPeripherals();
+    showToast(`网吧 ${cf.machineNo}机已报损 ${settleQty} 件【${cf.periName}】（不扣押金），剩余 ${Math.max(0, cf.qty)} 件仍在借`, 'warn');
+  }
   renderAll();
 }
 
