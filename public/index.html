@@ -6010,20 +6010,19 @@ function renderCafeRentPage() {
     </div>
 
     <div class="card">
-      <div style="font-weight:700;font-size:15px;margin-bottom:10px;">网吧外设在借中清单（支持按数量归还或报损，报损不扣押金）</div>
+      <div style="font-weight:700;font-size:15px;margin-bottom:10px;">网吧当前在借外设列表（支持按件数归还）</div>
       <div class="table-wrap">
         <table>
           <thead>
             <tr>
               <th>机号</th>
               <th>客人</th>
-              <th>身份证号</th>
               <th>电话</th>
               <th>外设图示/名称</th>
               <th>在借数量</th>
               <th>租金/押金</th>
               <th>借出时间</th>
-              <th>归还/报损件数</th>
+              <th>归还件数</th>
               <th>操作</th>
             </tr>
           </thead>
@@ -6032,7 +6031,6 @@ function renderCafeRentPage() {
               <tr>
                 <td><strong>${cf.machineNo}</strong></td>
                 <td>${cf.guestName}</td>
-                <td>${cf.idCard}</td>
                 <td>${cf.phone}</td>
                 <td>
                   <div style="display:flex;align-items:center;gap:8px;">
@@ -6041,7 +6039,7 @@ function renderCafeRentPage() {
                   </div>
                 </td>
                 <td><span class="badge badge-occupied">${cf.qty} 件</span></td>
-                <td>¥${cf.rentFee} / 押¥${cf.deposit}</td>
+                <td>¥${cf.rentFee} / 押金¥${cf.deposit}</td>
                 <td>${formatFullDateTimeStr(cf.rentTime)}</td>
                 <td style="width:128px;">
                   <div class="stepper-group">
@@ -6050,20 +6048,19 @@ function renderCafeRentPage() {
                     <button type="button" class="stepper-btn" onclick="stepCafeSettleQty('${cf.id}', 1)">+</button>
                   </div>
                 </td>
-                <td style="display:flex;gap:6px;">
-                  <button class="btn-success btn-sm" onclick="settleCafeRental('${cf.id}', 'return')">归还</button>
+                <td>
+                  <button class="btn-success btn-sm" onclick="returnCafeRent('${cf.id}')">归还选中件数</button>
                   <button class="btn-danger btn-sm" onclick="settleCafeRental('${cf.id}', 'damage')">报损</button>
                 </td>
+                
               </tr>
-            `).join('') : '<tr><td colspan="10" style="text-align:center;color:#94A3B8;padding:16px;">当前无网吧外设在借</td></tr>'}
+            `).join('') : '<tr><td colspan="9" style="text-align:center;color:#94A3B8;padding:18px;">当前网吧无在借外设</td></tr>'}
           </tbody>
         </table>
       </div>
     </div>
   `;
-  onCafeWaiveDepositToggle();
   recalcCafeMultiSummary();
-  onCafeIdCardInput();
 }
 
 function setCafePeriCategory(cat) {
@@ -6071,27 +6068,13 @@ function setCafePeriCategory(cat) {
   renderCafeRentPage();
 }
 
-function onCafeWaiveDepositToggle() {
-  const chk = document.getElementById('cafeWaiveDeposit');
-  const inp = document.getElementById('cafeDeposit');
-  if (!chk || !inp) return;
-  if (chk.checked) {
-    inp.value = 0;
-    inp.readOnly = true;
-  } else {
-    inp.readOnly = false;
-    if (parseFloat(inp.value) <= 0) inp.value = 100;
-  }
-  recalcCafeMultiSummary();
-}
-
 function recalcCafeMultiSummary() {
-  const el = document.getElementById('cafeMultiSummaryText');
-  if (!el) return;
-  const waiveRent = document.getElementById('cafeWaiveRent')?.checked || false;
-  const deposit = parseFloat(document.getElementById('cafeDeposit')?.value) || 0;
+  const waiveAll = document.getElementById('cafeWaiveAllRent')?.checked || false;
+  const discount = Math.max(0, parseFloat(document.getElementById('cafeDiscountAmount')?.value) || 0);
   let kinds = 0;
-  let totalRent = 0;
+  let totalQty = 0;
+  let rawFee = 0;
+
   document.querySelectorAll('[data-cafe-multi-chk]:checked').forEach(chk => {
     const periId = chk.dataset.cafeMultiChk;
     const qtyInp = document.querySelector(`[data-cafe-multi-qty="${periId}"]`);
@@ -6099,31 +6082,31 @@ function recalcCafeMultiSummary() {
     const p = state.peripherals.find(x => x.id === periId);
     if (p) {
       kinds++;
-      if (!waiveRent) totalRent += qty * p.rentFee;
+      totalQty += qty;
+      rawFee += qty * p.rentFee;
     }
   });
-  el.textContent = `已选 ${kinds} 种外设 · 应收租金 ¥${totalRent}${waiveRent ? '(已免租)' : ''} · 押金 ¥${deposit}`;
+
+  const finalFee = waiveAll ? 0 : Math.max(0, rawFee - discount);
+  const el = document.getElementById('cafeMultiSummaryText');
+  if (el) {
+    el.textContent = `已选 ${kinds} 种外设（共 ${totalQty} 件）· 原价 ¥${rawFee.toFixed(2)} · 实收租金：¥${finalFee.toFixed(2)}`;
+  }
 }
 
-function submitCafeMultiRental() {
+function submitCafeRent() {
   reconcileAllPeripherals();
   const guestName = document.getElementById('cafeGuestName').value.trim();
   const machineNo = document.getElementById('cafeMachineNo').value.trim();
-  const idCard = document.getElementById('cafeIdCard').value.trim().toUpperCase();
+  const idCard = document.getElementById('cafeIdCard').value.trim();
   const phone = document.getElementById('cafePhone').value.trim();
+  const deposit = parseFloat(document.getElementById('cafeDeposit').value) || 0;
   const channel = document.getElementById('cafeChannel').value;
-  const waiveDeposit = document.getElementById('cafeWaiveDeposit').checked;
-  const waiveRent = document.getElementById('cafeWaiveRent').checked;
-  const deposit = waiveDeposit ? 0 : (parseFloat(document.getElementById('cafeDeposit').value) || 0);
+  const waiveAll = document.getElementById('cafeWaiveAllRent')?.checked || false;
+  const discount = Math.max(0, parseFloat(document.getElementById('cafeDiscountAmount')?.value) || 0);
 
   if (!guestName || !machineNo || !idCard || !phone) {
-    showToast('请完整填写网吧客人姓名、机号、18位身份证号与联系电话', 'error');
-    return;
-  }
-
-  const idCheck = validateChineseIdCard18(idCard);
-  if (!idCheck.valid) {
-    showToast(`18位身份证核验未通过：${idCheck.reason}`, 'error');
+    showToast('请完整填写网吧客人姓名、机号、身份证号和手机号', 'error');
     return;
   }
 
@@ -6133,38 +6116,38 @@ function submitCafeMultiRental() {
     return;
   }
 
+  const itemsToRent = [];
+  let rawTotalFee = 0;
   for (const chk of checked) {
     const periId = chk.dataset.cafeMultiChk;
     const qtyInp = document.querySelector(`[data-cafe-multi-qty="${periId}"]`);
     const qty = Math.max(1, parseInt(qtyInp?.value, 10) || 1);
     const p = state.peripherals.find(x => x.id === periId);
     if (!p || !p.active || p.available < qty) {
-      showToast(`【${p ? p.name : periId}】可借库存不足，请调整数量`, 'error');
+      showToast(`【${p ? p.name : periId}】可借库存不足`, 'error');
       return;
     }
+    const itemRaw = qty * p.rentFee;
+    rawTotalFee += itemRaw;
+    itemsToRent.push({ peri: p, qty, itemRaw });
   }
 
-  let totalRentSum = 0;
-  checked.forEach((chk, i) => {
-    const periId = chk.dataset.cafeMultiChk;
-    const qtyInp = document.querySelector(`[data-cafe-multi-qty="${periId}"]`);
-    const qty = Math.max(1, parseInt(qtyInp?.value, 10) || 1);
-    const p = state.peripherals.find(x => x.id === periId);
-    const itemRent = waiveRent ? 0 : qty * p.rentFee;
-    const itemDep = i === 0 ? deposit : 0;
-    totalRentSum += itemRent;
+  const finalTotalFee = waiveAll ? 0 : Math.max(0, rawTotalFee - discount);
+  const ratio = rawTotalFee > 0 ? finalTotalFee / rawTotalFee : 0;
+
+  itemsToRent.forEach((entry, i) => {
+    const allocFee = waiveAll ? 0 : (i === itemsToRent.length - 1
+      ? Math.max(0, Math.round((finalTotalFee - itemsToRent.slice(0, -1).reduce((s, x) => s + Math.round(x.itemRaw * ratio * 100) / 100, 0)) * 100) / 100)
+      : Math.round(entry.itemRaw * ratio * 100) / 100);
 
     state.cafeRentals.unshift({
       id: 'CF' + Date.now() + '_' + i,
-      guestName,
-      idCard,
-      phone,
-      machineNo,
-      periId: p.id,
-      periName: p.name,
-      qty,
-      rentFee: itemRent,
-      deposit: itemDep,
+      guestName, idCard, phone, machineNo,
+      periId: entry.peri.id,
+      periName: entry.peri.name,
+      qty: entry.qty,
+      rentFee: allocFee,
+      deposit: i === 0 ? deposit : 0,
       channel,
       rentTime: SYS_NOW_STR,
       operator: state.currentUserLabel
@@ -6176,94 +6159,44 @@ function submitCafeMultiRental() {
       targetType: '网吧',
       targetNo: machineNo + '机',
       guestName,
-      periName: p.name,
-      qty,
-      action: waiveRent ? '借出(免租金)' : '借出',
-      amount: itemRent,
+      periName: entry.peri.name,
+      qty: entry.qty,
+      action: allocFee === 0 ? '借出(免租金)' : '借出',
+      amount: allocFee,
       operator: state.currentUserLabel
     });
   });
 
   reconcileAllPeripherals();
-
-  state.ledger.unshift({
-    id: 'L' + Date.now(),
-    date: SYS_TODAY_STR,
-    time: SYS_NOW_STR.slice(11),
-    shift: state.currentShiftName,
-    roomId: machineNo + '机',
-    guestName,
-    payMode: 'offline',
-    channel,
-    bizType: 'cafe_peri',
-    desc: `网吧外设租借(${checked.length}款)${waiveRent ? '·免租' : ''}${waiveDeposit ? '·免押' : ''}`,
-    stdFee: totalRentSum,
-    fee: totalRentSum,
-    deposit,
-    cashier: state.currentCashier,
-    auditStatus: 'pending',
-    locked: false
-  });
-
-  showToast(`已为网吧 ${machineNo}机（${guestName}）借出 ${checked.length} 款外设（身份证真伪核验通过）`, 'success');
+  showToast(`网吧 ${machineNo}机 已成功借出 ${itemsToRent.length} 种外设，实收租金 ¥${finalTotalFee.toFixed(2)}`, 'success');
   renderAll();
 }
 
-function settleCafeRental(cfId, action, overrideQty = null) {
-  const idx = state.cafeRentals.findIndex(x => x.id === cfId);
+function returnCafeRent(cfId) {
+  const idx = state.cafeRentals.findIndex(c => c.id === cfId);
   if (idx === -1) return;
   const cf = state.cafeRentals[idx];
   const qtyInp = document.getElementById('cafeSettleQty_' + cfId);
-  const rawQty = overrideQty !== null ? overrideQty : (parseInt(qtyInp?.value, 10) || 1);
-  const settleQty = Math.max(1, Math.min(cf.qty, rawQty));
+  const actualQty = Math.max(1, Math.min(cf.qty, parseInt(qtyInp?.value, 10) || cf.qty));
 
-  if (action === 'return') {
-    state.peripheralBorrowLogs.unshift({
-      id: 'PB' + Date.now(),
-      time: SYS_NOW_STR,
-      targetType: '网吧',
-      targetNo: cf.machineNo + '机',
-      guestName: cf.guestName,
-      periName: cf.periName,
-      qty: settleQty,
-      action: '归还',
-      amount: 0,
-      operator: state.currentUserLabel
-    });
-    cf.qty -= settleQty;
-    if (cf.qty <= 0) state.cafeRentals.splice(idx, 1);
-    reconcileAllPeripherals();
-    showToast(`网吧 ${cf.machineNo}机已归还 ${settleQty} 件【${cf.periName}】，剩余 ${Math.max(0, cf.qty)} 件继续在借`, 'success');
-  } else {
-    state.damageList.unshift({
-      id: 'DMG-' + Date.now().toString().slice(-5),
-      periId: cf.periId,
-      periName: cf.periName,
-      qty: settleQty,
-      sourceLabel: `网吧 ${cf.machineNo}机`,
-      guestName: cf.guestName,
-      time: SYS_NOW_STR,
-      operator: state.currentUserLabel,
-      status: 'pending',
-      handleNote: ''
-    });
-    state.peripheralBorrowLogs.unshift({
-      id: 'PB' + Date.now(),
-      time: SYS_NOW_STR,
-      targetType: '网吧',
-      targetNo: cf.machineNo + '机',
-      guestName: cf.guestName,
-      periName: cf.periName,
-      qty: settleQty,
-      action: '损坏报损（不扣押金）',
-      amount: 0,
-      operator: state.currentUserLabel
-    });
-    cf.qty -= settleQty;
-    if (cf.qty <= 0) state.cafeRentals.splice(idx, 1);
-    reconcileAllPeripherals();
-    showToast(`网吧 ${cf.machineNo}机已报损 ${settleQty} 件【${cf.periName}】（不扣押金），剩余 ${Math.max(0, cf.qty)} 件仍在借`, 'warn');
-  }
+  state.peripheralBorrowLogs.unshift({
+    id: 'PB' + Date.now(),
+    time: SYS_NOW_STR,
+    targetType: '网吧',
+    targetNo: cf.machineNo + '机',
+    guestName: cf.guestName,
+    periName: cf.periName,
+    qty: actualQty,
+    action: '归还',
+    amount: 0,
+    operator: state.currentUserLabel
+  });
+
+  cf.qty -= actualQty;
+  if (cf.qty <= 0) state.cafeRentals.splice(idx, 1);
+
+  reconcileAllPeripherals();
+  showToast(`网吧 ${cf.machineNo}机 已归还 ${actualQty} 件【${cf.periName}】`, 'success');
   renderAll();
 }
 
