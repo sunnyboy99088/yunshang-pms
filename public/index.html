@@ -5925,62 +5925,68 @@ function renderCafeRentPage() {
   const availablePeris = state.peripherals.filter(p => p.active && p.available > 0 && (state.cafePeriCategoryFilter === 'ALL' || p.category === state.cafePeriCategoryFilter));
 
   container.innerHTML = `
-    <div class="card" style="margin-bottom:16px;">
-      <div style="font-weight:700;font-size:16px;margin-bottom:4px;">网吧外设租借与归还（默认免押金 · 灵活免租金 · 支持按分类选品与多款同借）</div>
-      <div style="font-size:12px;color:#64748B;margin-bottom:14px;">网吧上机客人租借外设默认押金 ¥0；可按分类浏览并勾选一种或多种外设一次性借出，也可随时免单/减免租金。</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;margin-bottom:18px;">
+      <div class="card">
+        <div style="font-weight:700;font-size:16px;margin-bottom:4px;">网吧外设租借与归还</div>
+        <div style="font-size:12px;color:#64748B;margin-bottom:12px;">默认免押金 · 灵活免租金/减免 · 支持按分类浏览并勾选多种外设一次性借出</div>
 
-      <div class="form-grid">
-        <div class="form-group">
-          <label class="form-label">网吧客人姓名 *</label>
-          <input type="text" id="cafeGuestName" placeholder="如：韩信">
-        </div>
-        <div class="form-group">
-          <label class="form-label">网吧机号 *</label>
-          <input type="text" id="cafeMachineNo" placeholder="如：A18 或 VIP-03">
-        </div>
-        <div class="form-group">
-          <label class="form-label">身份证号 *</label>
-          <input type="text" id="cafeIdCard" placeholder="18位身份证号">
-        </div>
-        <div class="form-group">
-          <label class="form-label">手机号 *</label>
-          <input type="text" id="cafePhone" placeholder="11位手机号">
-        </div>
-        <div class="form-group">
-          <label class="form-label">押金（元 · 网吧默认 0）</label>
-          <input type="number" id="cafeDeposit" value="0" min="0">
-        </div>
-        <div class="form-group">
-          <label class="form-label">收款渠道</label>
-          <select id="cafeChannel">
-            ${activeOff.map(c => `<option value="${c.name}">${c.name}</option>`).join('')}
-          </select>
-        </div>
-      </div>
-
-      <div style="margin-top:14px;border-top:1px solid #E2E8F0;padding-top:12px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:8px;">
-          <div style="font-weight:700;font-size:13px;">按分类选择租借外设（支持勾选多种外设一次性借出）</div>
-          <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
-            <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#059669;cursor:pointer;">
-              <input type="checkbox" id="cafeWaiveAllRent" onchange="recalcCafeMultiSummary()" style="width:16px;height:16px;">
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">网吧客人姓名 *</label>
+            <input type="text" id="cafeGuestName" placeholder="如：韩信">
+          </div>
+          <div class="form-group">
+            <label class="form-label">网吧机号 *</label>
+            <input type="text" id="cafeMachineNo" placeholder="如：A18 或 VIP-03">
+          </div>
+          <div class="form-group">
+            <label class="form-label">身份证号 *</label>
+            <input type="text" id="cafeIdCard" placeholder="18位身份证号">
+          </div>
+          <div class="form-group">
+            <label class="form-label">手机号 *</label>
+            <input type="text" id="cafePhone" placeholder="11位手机号">
+          </div>
+          <div class="form-group">
+            <label class="form-label">押金（元 · 网吧默认 0）</label>
+            <input type="number" id="cafeDeposit" value="0" min="0">
+          </div>
+          <div class="form-group">
+            <label class="form-label">收款渠道</label>
+            <select id="cafeChannel">
+              ${activeOff.map(c => `<option value="${c.name}">${c.name}</option>`).join('')}
+            </select>
+          </div>
+          <div class="form-group" style="justify-content:center;">
+            <label style="display:inline-flex;align-items:center;gap:8px;font-weight:700;color:#059669;cursor:pointer;height:40px;">
+              <input type="checkbox" id="cafeWaiveAllRent" onchange="recalcCafeMultiSummary()" style="width:18px;height:18px;">
               全部免租金（¥0）
             </label>
-            <div style="display:flex;align-items:center;gap:6px;font-size:12px;">
-              <span>实收租金减免(¥)：</span>
-              <input type="number" id="cafeDiscountAmount" value="0" min="0" oninput="recalcCafeMultiSummary()" style="width:92px;height:34px !important;line-height:32px !important;font-size:14px !important;">
-            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">实收租金减免 (¥)</label>
+            <input type="number" id="cafeDiscountAmount" value="0" min="0" oninput="recalcCafeMultiSummary()">
           </div>
         </div>
 
+        <div class="formula-card" id="cafeMultiSummaryCard" style="margin-top:12px;">
+          <div class="formula-total"><span>汇总信息：</span><span id="cafeMultiSummaryText" style="color:#4F46E5;">已选 0 种外设 · 应收租金：¥0.00</span></div>
+        </div>
+
+        <div style="margin-top:14px;text-align:right;">
+          <button class="btn-primary" style="width:100%;height:42px;" onclick="submitCafeRent()">确认批量借出网吧外设</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="font-weight:700;font-size:16px;margin-bottom:8px;">按分类选择可借外设（支持勾选多种外设一次性借出）</div>
         <div class="filter-bar" style="margin-bottom:10px;">
           ${categories.map(cat => {
             const cnt = cat === 'ALL' ? state.peripherals.filter(x => x.active && x.available > 0).length : state.peripherals.filter(x => x.active && x.available > 0 && x.category === cat).length;
             return `<button type="button" class="filter-chip ${state.cafePeriCategoryFilter === cat ? 'active' : ''}" onclick="setCafePeriCategory('${cat}')">${cat === 'ALL' ? '全部' : cat} (${cnt})</button>`;
           }).join('')}
         </div>
-
-        <div style="display:flex;flex-direction:column;gap:8px;max-height:280px;overflow-y:auto;">
+        <div style="display:flex;flex-direction:column;gap:8px;max-height:460px;overflow-y:auto;">
           ${availablePeris.map(p => `
             <div style="display:flex;align-items:center;justify-content:space-between;background:#F8FAFC;padding:8px 12px;border-radius:10px;border:1px solid #E2E8F0;gap:10px;flex-wrap:wrap;">
               <label style="display:flex;align-items:center;gap:10px;flex:1;min-width:210px;cursor:pointer;">
@@ -6001,13 +6007,63 @@ function renderCafeRentPage() {
             </div>
           `).join('') || '<div style="text-align:center;color:#94A3B8;padding:16px;">该分类暂无可借外设</div>'}
         </div>
-
-        <div style="margin-top:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;background:#F8FAFC;padding:10px 14px;border-radius:10px;border:1px solid #E2E8F0;">
-          <div id="cafeMultiSummaryText" style="font-size:13px;font-weight:700;color:#0F172A;">已选 0 种外设 · 应收租金：¥0.00</div>
-          <button class="btn-primary" onclick="submitCafeRent()">确认批量借出网吧外设</button>
-        </div>
       </div>
     </div>
+
+    <div class="card">
+      <div style="font-weight:700;font-size:15px;margin-bottom:10px;">网吧当前在借外设列表（支持按件数归还）</div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>机号</th>
+              <th>客人</th>
+              <th>身份证号</th>
+              <th>电话</th>
+              <th>外设图示/名称</th>
+              <th>在借数量</th>
+              <th>租金/押金</th>
+              <th>借出时间</th>
+              <th>归还件数</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${state.cafeRentals.length ? state.cafeRentals.map(cf => `
+              <tr>
+                <td><strong>${cf.machineNo}</strong></td>
+                <td>${cf.guestName}</td>
+                <td>${cf.idCard}</td>
+                <td>${cf.phone}</td>
+                <td>
+                  <div style="display:flex;align-items:center;gap:8px;">
+                    ${renderPeriImage4x3Html(cf.periId, 'xs')}
+                    <strong>${cf.periName}</strong>
+                  </div>
+                </td>
+                <td><span class="badge badge-occupied">${cf.qty} 件</span></td>
+                <td>¥${cf.rentFee} / 押金¥${cf.deposit}</td>
+                <td>${formatFullDateTimeStr(cf.rentTime)}</td>
+                <td style="width:128px;">
+                  <div class="stepper-group">
+                    <button type="button" class="stepper-btn" onclick="stepCafeSettleQty('${cf.id}', -1)">−</button>
+                    <input type="number" id="cafeSettleQty_${cf.id}" class="stepper-input" min="1" max="${cf.qty}" value="1" oninput="clampCafeSettleQty('${cf.id}')">
+                    <button type="button" class="stepper-btn" onclick="stepCafeSettleQty('${cf.id}', 1)">+</button>
+                  </div>
+                </td>
+                <td>
+                  <button class="btn-success btn-sm" onclick="returnCafeRent('${cf.id}', 'return')">归还</button>
+                  <button class="btn-danger btn-sm" onclick="settleCafeRental('${cf.id}', 'damage')">报损</button>
+                </td>
+              </tr>
+            `).join('') : '<tr><td colspan="10" style="text-align:center;color:#94A3B8;padding:18px;">当前网吧无在借外设</td></tr>'}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+  recalcCafeMultiSummary();
+}
 
     <div class="card">
       <div style="font-weight:700;font-size:15px;margin-bottom:10px;">网吧当前在借外设列表（支持按件数归还）</div>
