@@ -6829,8 +6829,8 @@ function renderRoomManagePage() {
               </div>
             </div>
             <div style="display:flex;gap:8px;margin-top:12px;">
-              <button class="btn-primary btn-sm" style="flex:1;" ${isAdmin ? '' : 'disabled'} onclick="${typeof saveRoomManage === 'function' ? `saveRoomManage('${r.id}')` : `saveRoomManageRow('${r.id}')`}">保存房间修改</button>
-              <button class="btn-danger btn-sm" ${isAdmin && r.status === 'free' ? '' : 'disabled'} onclick="${typeof deleteRoomById === 'function' ? `deleteRoomById('${r.id}')` : `deleteRoomRow('${r.id}')`}">删除房间</button>
+              <button class="btn-primary btn-sm" style="flex:1;" ${isAdmin ? '' : 'disabled'} onclick="saveRoomManageRow('${r.id}')">保存房间修改</button>
+              <button class="btn-danger btn-sm" ${isAdmin && r.status === 'free' ? '' : 'disabled'} onclick="deleteRoomRow('${r.id}')">删除房间</button>
             </div>
           </div>
         `;
@@ -6840,20 +6840,26 @@ function renderRoomManagePage() {
 }
 
 function saveRoomManageRow(roomId) {
-  if (state.role !== 'admin') { showToast('仅管理员可修改房间配置', 'error'); return; }
+  if (state.role !== 'admin' && state.role !== 'super_admin') { showToast('仅管理员可修改房间配置', 'error'); return; }
   const r = state.rooms.find(x => x.id === roomId);
   if (!r) return;
+  const newNoEl = document.getElementById('rmNo_' + roomId);
+  const newNo = newNoEl ? newNoEl.value.trim() : '';
+  if (newNo && newNo !== r.id) {
+    if (state.rooms.some(x => x.id === newNo)) { showToast(`房号 ${newNo} 已存在`, 'error'); return; }
+    r.id = newNo;
+  }
   r.type = document.getElementById('rmType_' + roomId).value.trim() || r.type;
   r.pc.cpu = document.getElementById('rmCpu_' + roomId).value.trim() || r.pc.cpu;
   r.pc.gpu = document.getElementById('rmGpu_' + roomId).value.trim() || r.pc.gpu;
   r.pc.monitor = document.getElementById('rmMon_' + roomId).value.trim() || r.pc.monitor;
   r.pc.ram = document.getElementById('rmRam_' + roomId).value.trim() || r.pc.ram;
-  showToast(`已保存 ${roomId}房 房型与电脑配置`, 'success');
-  renderRoomsPage();
+  showToast(`已保存 ${r.id}房 房型与电脑配置`, 'success');
+  renderAll();
 }
 
 function deleteRoomRow(roomId) {
-  if (state.role !== 'admin') { showToast('仅管理员可删除房间', 'error'); return; }
+  if (state.role !== 'admin' && state.role !== 'super_admin') { showToast('仅管理员可删除房间', 'error'); return; }
   const r = state.rooms.find(x => x.id === roomId);
   if (!r) return;
   if (r.status !== 'free') { showToast('只能删除“空闲”状态的房间', 'error'); return; }
@@ -6863,7 +6869,7 @@ function deleteRoomRow(roomId) {
 }
 
 function openAddRoomModal() {
-  if (state.role !== 'admin') { showToast('仅管理员可添加新房间', 'error'); return; }
+  if (state.role !== 'admin' && state.role !== 'super_admin') { showToast('仅管理员可添加新房间', 'error'); return; }
   document.getElementById('newRoomId').value = '';
   document.getElementById('newRoomType').value = '豪华双人开黑房';
   document.getElementById('newRoomDayPrice').value = 288;
@@ -6872,7 +6878,7 @@ function openAddRoomModal() {
 }
 
 function submitAddRoom() {
-  if (state.role !== 'admin') return;
+  if (state.role !== 'admin' && state.role !== 'super_admin') return;
   const id = document.getElementById('newRoomId').value.trim();
   const type = document.getElementById('newRoomType').value.trim();
   const dayP = parseFloat(document.getElementById('newRoomDayPrice').value) || 228;
