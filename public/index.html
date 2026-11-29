@@ -6744,29 +6744,29 @@ function renderPricingPage() {
               </div>
               <span class="badge ${vs.badge}">${vs.label}</span>
             </div>
-            <div class="form-grid">
+            <div class="form-grid" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:end;">
               <div class="form-group">
                 <label class="form-label">1. 今日房价 (¥/天)</label>
-                <input type="number" id="todayDay_${r.id}" value="${r.todayDayPrice}" ${isAdmin ? '' : 'readonly'}>
+                <input type="number" id="todayDay_${r.id}" value="${r.todayDayPrice}" ${isAdmin ? '' : 'readonly'} style="width:100%;">
               </div>
               <div class="form-group">
                 <label class="form-label">2. 最大入住天数</label>
-                <input type="number" min="1" max="60" id="maxDays_${r.id}" value="${r.maxCheckInDays}" ${isAdmin ? '' : 'readonly'}>
+                <input type="number" min="1" max="60" id="maxDays_${r.id}" value="${r.maxCheckInDays}" ${isAdmin ? '' : 'readonly'} style="width:100%;">
               </div>
               <div class="form-group">
                 <label class="form-label">3. 今日钟点房价 (¥/3h)</label>
-                <input type="number" id="todayHour_${r.id}" value="${r.todayHourPrice}" ${isAdmin ? '' : 'readonly'}>
+                <input type="number" id="todayHour_${r.id}" value="${r.todayHourPrice}" ${isAdmin ? '' : 'readonly'} style="width:100%;">
               </div>
               <div class="form-group">
                 <label class="form-label">4. 默认房价 (¥/天)</label>
-                <input type="number" id="defDay_${r.id}" value="${r.defaultDayPrice}" ${isAdmin ? '' : 'readonly'}>
+                <input type="number" id="defDay_${r.id}" value="${r.defaultDayPrice}" ${isAdmin ? '' : 'readonly'} style="width:100%;">
               </div>
               <div class="form-group">
                 <label class="form-label">5. 默认钟点房价 (¥/3h)</label>
-                <div style="display:flex;align-items:center;gap:8px;">
-                  <input type="number" id="defHour_${r.id}" value="${r.defaultHourPrice}" ${isAdmin ? '' : 'readonly'} style="flex:1;min-width:0;">
-                  <button class="btn-primary btn-sm" style="white-space:nowrap;flex-shrink:0;" ${isAdmin ? '' : 'disabled'} onclick="saveRoomPriceRule('${r.id}')">保存房价</button>
-                </div>
+                <input type="number" id="defHour_${r.id}" value="${r.defaultHourPrice}" ${isAdmin ? '' : 'readonly'} style="width:100%;">
+              </div>
+              <div class="form-group" style="display:flex;align-items:flex-end;">
+                <button class="btn-primary btn-sm" style="width:100%;height:38px;" ${isAdmin ? '' : 'disabled'} onclick="saveRoomPriceRule('${r.id}')">保存房价规则</button>
               </div>
             </div>
           </div>
