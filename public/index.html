@@ -6782,54 +6782,55 @@ function saveRoomPriceRule(roomId) {
 function renderRoomManagePage() {
   const isAdmin = state.role === 'admin';
   const container = document.getElementById('roomManagePageContainer');
+
   container.innerHTML = `
     <div class="card" style="margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
       <div>
-        <div style="font-weight:700;font-size:16px;">房间管理（新增房间 · 修改房号/房名/电脑配置 · 删除房间）</div>
-        <div style="font-size:12px;color:#64748B;">${isAdmin ? '管理员可新增房间、修改房号/房型/电脑硬件配置或删除空闲房间。' : '当前为收银员只读视图，管理房间请切换为管理员。'}</div>
+        <div style="font-weight:700;font-size:16px;">房间管理（共 ${state.rooms.length} 间房）</div>
+        <div style="font-size:12px;color:#64748B;">支持添加新房间、修改房型与电脑配置、删除空闲房间；房态看板实时同步。</div>
       </div>
       <button class="btn-primary" ${isAdmin ? '' : 'disabled'} onclick="openAddRoomModal()">+ 添加新房间</button>
     </div>
 
-    <div class="rooms-grid">
-      ${state.rooms.map(r => `
-        <div class="card">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-            <strong style="font-size:16px;">原 ${r.id}房</strong>
-            <span class="badge ${r.status === 'free' ? 'badge-free' : 'badge-occupied'}">${r.status === 'free' ? '空闲可删' : '使用/预留中'}</span>
-          </div>
-          <div class="form-grid">
-            <div class="form-group">
-              <label class="form-label">房号</label>
-              <input type="text" id="rmNo_${r.id}" value="${r.id}" ${isAdmin ? '' : 'readonly'}>
-            </div>
-            <div class="form-group">
-              <label class="form-label">房间名称 / 房型</label>
-              <input type="text" id="rmType_${r.id}" value="${r.type}" ${isAdmin ? '' : 'readonly'}>
-            </div>
-            <div class="form-group">
-              <label class="form-label">CPU</label>
-              <input type="text" id="rmCpu_${r.id}" value="${r.pc.cpu}" ${isAdmin ? '' : 'readonly'}>
-            </div>
-            <div class="form-group">
-              <label class="form-label">显卡</label>
-              <input type="text" id="rmGpu_${r.id}" value="${r.pc.gpu}" ${isAdmin ? '' : 'readonly'}>
-            </div>
-            <div class="form-group">
-              <label class="form-label">显示器</label>
-              <input type="text" id="rmMon_${r.id}" value="${r.pc.monitor}" ${isAdmin ? '' : 'readonly'}>
-            </div>
-            <div class="form-group">
-              <label class="form-label">内存</label>
-              <input type="text" id="rmRam_${r.id}" value="${r.pc.ram}" ${isAdmin ? '' : 'readonly'}>
-            </div>
-          </div>
-          <div style="display:flex;gap:8px;margin-top:12px;">
-            <button class="btn-primary btn-sm" style="flex:1;" ${isAdmin ? '' : 'disabled'} onclick="saveRoomManage('${r.id}')">保存房间修改</button>
-            <button class="btn-danger btn-sm" ${isAdmin && r.status === 'free' ? '' : 'disabled'} onclick="deleteRoomById('${r.id}')">删除房间</button>
-          </div>
-        </div>
-      `).join('')}
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>房号</th>
+              <th>房型名称</th>
+              <th>CPU</th>
+              <th>显卡</th>
+              <th>显示器</th>
+              <th>内存</th>
+              <th>今日房价 / 钟点</th>
+              <th>当前状态</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${state.rooms.map(r => {
+              const vs = getRoomVisualStatus(r);
+              return `
+                <tr>
+                  <td><strong>${r.id}</strong></td>
+                  <td><input type="text" id="rmType_${r.id}" value="${r.type}" ${isAdmin ? '' : 'disabled'} style="width:150px;"></td>
+                  <td><input type="text" id="rmCpu_${r.id}" value="${r.pc.cpu}" ${isAdmin ? '' : 'disabled'} style="width:120px;"></td>
+                  <td><input type="text" id="rmGpu_${r.id}" value="${r.pc.gpu}" ${isAdmin ? '' : 'disabled'} style="width:130px;"></td>
+                  <td><input type="text" id="rmMon_${r.id}" value="${r.pc.monitor}" ${isAdmin ? '' : 'disabled'} style="width:145px;"></td>
+                  <td><input type="text" id="rmRam_${r.id}" value="${r.pc.ram}" ${isAdmin ? '' : 'disabled'} style="width:105px;"></td>
+                  <td>¥${r.todayDayPrice} / ¥${r.todayHourPrice}</td>
+                  <td><span class="badge ${vs.badge}">${vs.label}</span></td>
+                  <td style="display:flex;gap:6px;">
+                    <button class="btn-primary btn-sm" ${isAdmin ? '' : 'disabled'} onclick="saveRoomManageRow('${r.id}')">保存</button>
+                    <button class="btn-danger btn-sm" ${isAdmin && r.status === 'free' ? '' : 'disabled'} onclick="deleteRoomRow('${r.id}')">删除</button>
+                  </td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
     </div>
   `;
 }
