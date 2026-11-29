@@ -4657,10 +4657,10 @@ function submitDamageToFactoryRepair() {
 }
 
 function setPeriCategoryFilter(cat) {
-function setPeriFlowTab(tab) {
-  state.periFlowTab = tab;
+  state.periCategoryFilter = cat;
+  state.periBorrowPage = 1;
+  state.periStockPage = 1;
   renderPeripheralsPage();
-}
 }
 
 function setPeriSearchQuery(val) {
