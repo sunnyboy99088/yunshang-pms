@@ -1809,11 +1809,11 @@
   </div>
 </div>
 
-<!-- ==================== 弹窗15：报损转返厂维修 ==================== -->
+<!-- ==================== 弹窗15：报损转返售后维修 ==================== -->
 <div class="modal-backdrop" id="damageToFactoryModal">
   <div class="modal-box" style="max-width:460px;">
     <div class="modal-header">
-      <span>报损转返厂维修（仅管理员）</span>
+      <span>报损转返售后维修</span>
       <button class="modal-close" onclick="closeModal('damageToFactoryModal')">×</button>
     </div>
     <div class="modal-body">
@@ -1835,7 +1835,7 @@
     </div>
     <div class="modal-footer">
       <button class="btn-secondary" onclick="closeModal('damageToFactoryModal')">取消</button>
-      <button class="btn-warning" onclick="submitDamageToFactoryRepair()">确认转入返厂维修</button>
+      <button class="btn-warning" onclick="submitDamageToFactoryRepair()">确认转入返售后维修</button>
     </div>
   </div>
 </div>
@@ -4266,7 +4266,7 @@ function renderPeripheralsPage() {
     <div class="card" style="margin-bottom:16px;border-left:4px solid #DC2626;">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
         <div style="font-weight:700;font-size:15px;">外设报损清单（待处理 ${state.damageList.length} 条 · 不扣押金）</div>
-        <span style="font-size:12px;color:#64748B;">管理员可对报损记录选择【报损修复】或【返厂维修】处理后，该记录将自动从报损清单移除</span>
+        <span style="font-size:12px;color:#64748B;">管理员可对报损记录选择【报损修复】或【返售后维修】处理后，该记录将自动从报损清单移除</span>
       </div>
       <div class="table-wrap">
         <table>
@@ -4298,7 +4298,7 @@ function renderPeripheralsPage() {
                 <td>
                   <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
                     <button class="btn-success btn-sm" ${isAdmin ? '' : 'disabled'} onclick="repairDamagedItem('${d.id}')">报损修复</button>
-                    <button class="btn-warning btn-sm" ${isAdmin ? '' : 'disabled'} onclick="openDamageToFactoryModal('${d.id}')">返厂维修</button>
+                    <button class="btn-warning btn-sm" ${isAdmin ? '' : 'disabled'} onclick="openDamageToFactoryModal('${d.id}')">售后维修</button>
                   </div>
                 </td>
               </tr>
@@ -4381,7 +4381,7 @@ function renderPeripheralsPage() {
     <div class="card" style="margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
       <div>
         <div style="font-weight:700;font-size:16px;">外设库存管理（共 ${state.peripherals.length} 款 · 总库存/在借/维修/可借严格守恒 · 4:3 图鉴）</div>
-        <div style="font-size:12px;color:#64748B;">${isAdmin ? '管理员权限：支持新增外设（默认4:3图/单价¥5/数量1）、修改外设、补库减库、报损清单处理（报损修复/返厂维修）、售后维修与返修、上下架及删除（需下架且库存为0）。鼠标悬停图片可看放大图。' : '收银员视图：可查看在借明细、按数量归还或报损（不扣押金）及查询流水。鼠标悬停图片可看放大图。'}</div>
+        <div style="font-size:12px;color:#64748B;">${isAdmin ? '管理员权限：支持新增外设（默认4:3图/单价¥5/数量1）、修改外设、补库减库、报损清单处理（报损修复/返售后维修）、售后维修与返修、上下架及删除（需下架且库存为0）。鼠标悬停图片可看放大图。' : '收银员视图：可查看在借明细、按数量归还或报损（不扣押金）及查询流水。鼠标悬停图片可看放大图。'}</div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button class="btn-secondary" onclick="switchPage('cafeRent')">前往网吧外设租借</button>
@@ -4627,7 +4627,7 @@ function repairDamagedItem(dmgId) {
 }
 
 function openDamageToFactoryModal(dmgId) {
-  if (state.role !== 'admin') { showToast('仅管理员可转返厂维修', 'error'); return; }
+  if (state.role !== 'admin') { showToast('仅管理员可转返售后维修', 'error'); return; }
   const dmg = state.damageList.find(d => d.id === dmgId);
   if (!dmg) return;
   state.modalCtx.dmgToFactoryId = dmgId;
@@ -4673,7 +4673,7 @@ function submitDamageToFactoryRepair() {
       id: 'PS' + Date.now(),
       time: SYS_NOW_STR,
       periName: peri.name,
-      action: `报损转返厂维修 (${dmg.id} · ${dmg.qty}件 · ${fault} · ${contact})`,
+      action: `报损转返售后维修 (${dmg.id} · ${dmg.qty}件 · ${fault} · ${contact})`,
       deltaQty: 0,
       totalAfter: peri.total,
       operator: state.currentUserLabel
