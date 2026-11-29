@@ -1360,6 +1360,7 @@
 
       <div id="ciPriceRuleBanner" class="alert-box alert-info" style="margin-top:10px;"></div>
       <div id="ciDuplicateWarn" class="alert-box alert-danger" style="display:none;margin-top:10px;"></div>
+      <div id="ciReserveDeductBanner" class="alert-box alert-success" style="display:none;margin-top:10px;"></div>
 
       <div style="margin-top:14px;border-top:1px solid #E2E8F0;padding-top:12px;">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
@@ -3190,6 +3191,122 @@ function openReserveModal(presetRoomId = '') {
   openModal('reserveModal');
 }
 
+// [新增] 统一载入已预订房间的预抵信息与预收房费/押金
+function applyReservationPrepaidToCheckIn(room) {
+  const resBanner = document.getElementById('ciReserveDeductBanner');
+  if (room && room.status === 'reserved' && room.stay) {
+    const s = room.stay;
+    const prepaidFee = Number(s.fee) || 0;
+    const prepaidDep = Number(s.deposit) || 0;
+
+    document.getElementById('ciGuestName').value = s.guestName || '';
+    document.getElementById('ciGuestIdCard').value = s.idCard || '';
+    document.getElementById('ciGuestPhone').value = s.phone || '';
+    document.getElementById('ciDays').value = Math.max(1, parseInt(s.days, 10) || 1);
+    document.getElementById('ciStayType').value = 'day';
+
+    // 常规目标押金 200 元，扣除预订时已预收的押金，算出到店还需补收的押金
+    const targetDeposit = 200;
+    const dueDeposit = Math.max(0, targetDeposit - prepaidDep);
+    document.getElementById('ciDeposit').value = dueDeposit;
+
+    document.getElementById('policeFetchTitle').textContent = `已载入 ${room.id}房 预订客人：${s.guestName}`;
+    document.getElementById('policeFetchDesc').textContent = s.idCard
+      ? '已自动填充预订姓名、身份证与电话；也可点【重新抓取】刷新'
+      : '预订时未填身份证，可点【重新抓取】从旅馆业登记网页补全';
+
+    if (resBanner) {
+      resBanner.style.display = 'block';
+      resBanner.innerHTML = `<strong>预订预收抵扣：</strong>该房已由【${s.guestName}】预订（${s.days || 1}天），预订时已预收房费/定金 <strong>¥${prepaidFee}</strong>、押金 <strong>¥${prepaidDep}</strong>；本次办理入住将自动抵扣已预收金额，仅收取剩余差额。`;
+    }
+  } else {
+    if (resBanner) {
+      resBanner.style.display = 'none';
+      resBanner.innerHTML = '';
+    }
+    document.getElementById('ciDeposit').value = 200;
+    if (state.policeAuto.autoOnOpen && room) {
+      fetchPoliceGuestByRoom(room.id, true);
+    } else if (room) {
+      document.getElementById('ciGuestName').value = '';
+      document.getElementById('ciGuestIdCard').value = '';
+      document.getElementById('ciGuestPhone').value = '';
+      document.getElementById('policeFetchTitle').textContent = `当前房号 ${room.id}房（未自动抓取）`;
+      document.getElementById('policeFetchDesc').textContent = '请点击【重新抓取】从旅馆业登记网页按房号提取客人信息';
+    }
+  }
+}
+
+function openCheckInModal(roomId, mode = 'offline', presetOrderNo = '') {
+  reconcileAllPeripherals();
+  state.modalCtx.ciMode = mode;
+  state.modalCtx.ciPresetOrderNo = presetOrderNo;
+  state.ciPeriCategoryFilter = 'ALL';
+
+  const availRooms = state.rooms.filter(r => r.status === 'free' || r.status === 'reserved');
+  if (!availRooms.length) {
+    showToast('当前无空闲或可入住房间', 'warn');
+    return;
+  }
+
+  const roomSelect = document.getElementById('ciRoomId');
+  roomSelect.innerHTML = availRooms.map(r =>
+    `<option value="${r.id}">${r.id}房 · ${r.type} (今日¥${r.todayDayPrice}/天 · ${r.status === 'reserved' ? '已预订' : '空闲'})</option>`
+  ).join('');
+  if (roomId && availRooms.some(r => r.id === roomId)) roomSelect.value = roomId;
+
+  const activeOff = state.offlineChannels.filter(c => c.enabled);
+  document.getElementById('ciOfflineChannel').innerHTML = activeOff.length
+    ? activeOff.map(c => `<option value="${c.name}">${c.name}</option>`).join('')
+    : '<option value="暂无启用线下渠道">暂无启用线下渠道</option>';
+
+  document.getElementById('ciOnlinePlatform').innerHTML = state.otaPlatforms
+    .filter(p => p.enabled)
+    .map(p => `<option value="${p.name}">${p.name}</option>`)
+    .join('');
+
+  renderCiPeripheralPicker();
+
+  document.getElementById('ciDays').value = 1;
+  document.getElementById('ciStayType').value = 'day';
+  document.getElementById('ciDeposit').value = 200;
+  document.getElementById('ciDuplicateWarn').style.display = 'none';
+  document.getElementById('ciSubmitBtn').disabled = false;
+  document.getElementById('policePortalSimPanel').style.display = 'none';
+
+  // [修改] 载入预订客人及预收定金/押金抵扣信息
+  const curRoom = state.rooms.find(r => r.id === roomSelect.value);
+  applyReservationPrepaidToCheckIn(curRoom);
+
+  if (presetOrderNo) {
+    const ord = state.onlineOrders.find(o => o.orderNo === presetOrderNo);
+    if (ord) {
+      document.getElementById('ciOnlinePlatform').value = ord.platform;
+      if (!document.getElementById('ciGuestName').value) {
+        document.getElementById('ciGuestName').value = ord.guestName;
+        document.getElementById('ciGuestIdCard').value = ord.idCard;
+        document.getElementById('ciGuestPhone').value = ord.phone;
+      }
+    }
+  }
+
+  switchCheckInPayMode(mode);
+  openModal('checkInModal');
+}
+
+function onCheckInRoomChange() {
+  const roomId = document.getElementById('ciRoomId').value;
+  const room = state.rooms.find(r => r.id === roomId);
+  if (room) {
+    const maxDays = getEffectiveMaxCheckInDays(room);
+    const daysInp = document.getElementById('ciDays');
+    if ((parseInt(daysInp.value, 10) || 1) > maxDays) daysInp.value = maxDays;
+  }
+  // [修改] 切换房间时同步刷新预订预收抵扣状态
+  applyReservationPrepaidToCheckIn(room);
+  if (state.modalCtx.ciMode === 'offline') recalcCheckInFee();
+}
+
 function switchReserveMode(mode) {
   __resMode = mode;
   const isOff = mode === 'offline';
@@ -3555,7 +3672,7 @@ function onCheckInRoomChange() {
   }
   if (state.modalCtx.ciMode === 'offline') recalcCheckInFee();
 }
-
+  
 function switchCheckInPayMode(mode) {
   state.modalCtx.ciMode = mode;
   document.getElementById('tabPayOffline').classList.toggle('active', mode === 'offline');
@@ -3595,7 +3712,13 @@ function onStayTypeChange() {
 function recalcCheckInFee() {
   const room = state.rooms.find(r => r.id === document.getElementById('ciRoomId').value);
   const banner = document.getElementById('ciPriceRuleBanner');
+  const resBanner = document.getElementById('ciReserveDeductBanner');
+  const feeLabel = document.getElementById('ciFeeLabel');
   if (!room) return;
+
+  const isReserved = room.status === 'reserved' && room.stay;
+  const prepaidFee = isReserved ? (Number(room.stay.fee) || 0) : 0;
+  const prepaidDep = isReserved ? (Number(room.stay.deposit) || 0) : 0;
 
   const isDiscountToday = room.todayDayPrice < room.defaultDayPrice;
   const maxDays = getEffectiveMaxCheckInDays(room);
@@ -3615,16 +3738,31 @@ function recalcCheckInFee() {
 
   if (state.modalCtx.ciMode === 'offline') {
     const st = document.getElementById('ciStayType').value;
+    let grossFee = 0;
     if (st === 'day') {
       const days = Math.max(1, Math.min(maxDays, parseInt(document.getElementById('ciDays').value, 10) || 1));
       document.getElementById('ciDays').value = days;
-      document.getElementById('ciRoomFee').value = days * room.todayDayPrice;
+      grossFee = days * room.todayDayPrice;
       document.getElementById('ciExpectedCheckout').value = calcCheckInDayCheckoutTime(days);
     } else {
       const hrs = parseInt(document.getElementById('ciHours').value, 10) || 3;
       const mult = hrs === 3 ? 1 : (hrs === 4 ? 1.3 : 1.6);
-      document.getElementById('ciRoomFee').value = Math.round(room.todayHourPrice * mult);
+      grossFee = Math.round(room.todayHourPrice * mult);
       document.getElementById('ciExpectedCheckout').value = addHoursStr(SYS_NOW_STR, hrs);
+    }
+
+    // [新增] 扣减预订已预收房费/定金，得出到店实际应收差额（支持预收超额时显示负数退差）
+    const netDueFee = grossFee - prepaidFee;
+    document.getElementById('ciRoomFee').value = netDueFee;
+
+    if (feeLabel) {
+      feeLabel.textContent = prepaidFee > 0
+        ? `到店补收房费（总¥${grossFee} − 已预收¥${prepaidFee}）`
+        : '线下总房费';
+    }
+    if (resBanner && isReserved) {
+      resBanner.style.display = 'block';
+      resBanner.innerHTML = `<strong>预订预收抵扣：</strong>原预订已预收房费/定金 <strong>¥${prepaidFee}</strong>、押金 <strong>¥${prepaidDep}</strong>。本次总房费 <strong>¥${grossFee}</strong>，扣减预收后到店需${netDueFee >= 0 ? '补收' : '退还'}房费 <strong>¥${Math.abs(netDueFee)}</strong>。`;
     }
   }
 }
@@ -3689,10 +3827,14 @@ function submitCheckIn() {
   }
 
   const room = state.rooms.find(r => r.id === roomId);
+  const isFromReserved = room.status === 'reserved' && room.stay;
+  const prepaidFee = isFromReserved ? (Number(room.stay.fee) || 0) : 0;
+  const prepaidDeposit = isFromReserved ? (Number(room.stay.deposit) || 0) : 0;
+
   const mode = state.modalCtx.ciMode;
-  const deposit = parseFloat(document.getElementById('ciDeposit').value) || 0;
+  const dueDeposit = parseFloat(document.getElementById('ciDeposit').value) || 0;
+  const totalDeposit = prepaidDeposit + dueDeposit;
   const checkoutTime = document.getElementById('ciExpectedCheckout').value;
- // const waivePeriRent = document.getElementById('ciWaivePeriRent').checked;
 
   let channel = '';
   let orderNo = '';
@@ -3700,7 +3842,8 @@ function submitCheckIn() {
   let days = 1;
   let hours = 0;
   let stdFee = room.todayDayPrice;
-  let fee = parseFloat(document.getElementById('ciRoomFee').value) || 0;
+  let grossFee = parseFloat(document.getElementById('ciRoomFee').value) || 0;
+  let ledgerFee = grossFee; // 本次到店实际收款（若线下转入已扣减预收，则为补收差额）
 
   if (mode === 'offline') {
     channel = document.getElementById('ciOfflineChannel').value;
@@ -3712,15 +3855,17 @@ function submitCheckIn() {
     const maxDays = getEffectiveMaxCheckInDays(room);
     if (stayType === 'day') {
       days = Math.max(1, Math.min(maxDays, parseInt(document.getElementById('ciDays').value, 10) || 1));
-      fee = days * room.todayDayPrice;
+      grossFee = days * room.todayDayPrice;
       stdFee = days * room.defaultDayPrice;
     } else {
       days = 0;
       hours = parseInt(document.getElementById('ciHours').value, 10) || 3;
       const mult = hours === 3 ? 1 : (hours === 4 ? 1.3 : 1.6);
-      fee = Math.round(room.todayHourPrice * mult);
+      grossFee = Math.round(room.todayHourPrice * mult);
       stdFee = Math.round(room.defaultHourPrice * mult);
     }
+    // [新增] 线下转入住：本次流水仅记扣减预收后的实收差额
+    ledgerFee = grossFee - prepaidFee;
   } else {
     channel = document.getElementById('ciOnlinePlatform').value;
     orderNo = document.getElementById('ciOnlineOrderNo').value;
@@ -3732,8 +3877,9 @@ function submitCheckIn() {
     ord.used = true;
     ord.usedRoom = roomId;
     days = ord.days;
-    fee = ord.bottomPrice;
+    grossFee = ord.bottomPrice;
     stdFee = days * room.defaultDayPrice;
+    ledgerFee = ord.bottomPrice;
   }
 
   const rentedPeris = [];
@@ -3744,7 +3890,6 @@ function submitCheckIn() {
     const qty = Math.max(1, parseInt(qtyInp?.value, 10) || 1);
     const p = state.peripherals.find(x => x.id === periId);
     if (p && p.available >= qty) {
-     // const itemRent = waivePeriRent ? 0 : qty * p.rentFee;
       rentedPeris.push({ periId: p.id, name: p.name, qty, time: SYS_NOW_STR });
       state.peripheralBorrowLogs.unshift({
         id: 'PB' + Date.now() + '_' + p.id,
@@ -3761,13 +3906,17 @@ function submitCheckIn() {
     }
   });
 
+  // 房间在店记录保留【全程总房费】与【累计总押金】，方便后续换房补差和退房退全额押金
+  const finalStayFee = mode === 'offline' ? grossFee : (grossFee + prepaidFee);
+
   room.status = 'occupied';
   room.stay = {
     guestName, idCard, phone,
     payMode: mode, channel, orderNo,
-    stayType, days, hours, fee,
-    origDailyPaid: stayType === 'day' ? Math.round((fee / days) * 100) / 100 : fee,
-    deposit,
+    stayType, days, hours,
+    fee: finalStayFee,
+    origDailyPaid: stayType === 'day' ? Math.round((finalStayFee / days) * 100) / 100 : finalStayFee,
+    deposit: totalDeposit,
     checkinTime: SYS_NOW_STR, checkoutTime,
     peripherals: rentedPeris
   };
@@ -3779,6 +3928,13 @@ function submitCheckIn() {
 
   reconcileAllPeripherals();
 
+  const baseDesc = stayType === 'hour'
+    ? `钟点房 ${hours}小时 (${checkoutTime.slice(11)})`
+    : `全日房 ${days}天`;
+  const deductTag = (prepaidFee > 0 || prepaidDeposit > 0)
+    ? `（预订转入住·已抵扣预收房费¥${prepaidFee}/押金¥${prepaidDeposit}）`
+    : '';
+
   state.ledger.unshift({
     id: 'L' + Date.now(),
     date: SYS_TODAY_STR,
@@ -3786,20 +3942,26 @@ function submitCheckIn() {
     shift: state.currentShiftName,
     roomId,
     guestName,
+    idCard,
     payMode: mode,
     channel,
     bizType: 'checkin',
-    desc: stayType === 'hour' ? `钟点房 ${hours}小时 (${checkoutTime.slice(11)})` : `全日房 ${days}天`,
-    stdFee,
-    fee,
-    deposit,
+    desc: baseDesc + deductTag,
+    stdFee: Math.max(0, stdFee - prepaidFee),
+    fee: ledgerFee,
+    deposit: dueDeposit,
     cashier: state.currentCashier,
     auditStatus: mode === 'online' ? 'auto_exempt' : 'pending',
     locked: false
   });
 
   closeModal('checkInModal');
-  showToast(`${roomId}房办理入住成功！今日房价/钟点房价已恢复默认，最大入住天数恢复为 1`, 'success');
+  showToast(
+    (prepaidFee > 0 || prepaidDeposit > 0)
+      ? `${roomId}房预订转入住成功！已抵扣预收房费¥${prepaidFee}、押金¥${prepaidDeposit}`
+      : `${roomId}房办理入住成功！今日房价/钟点房价已恢复默认，最大入住天数恢复为 1`,
+    'success'
+  );
   renderAll();
 }
 
