@@ -6017,6 +6017,7 @@ function renderCafeRentPage() {
             <tr>
               <th>机号</th>
               <th>客人</th>
+              <th>身份证号</th>
               <th>电话</th>
               <th>外设图示/名称</th>
               <th>在借数量</th>
@@ -6031,6 +6032,7 @@ function renderCafeRentPage() {
               <tr>
                 <td><strong>${cf.machineNo}</strong></td>
                 <td>${cf.guestName}</td>
+                <td>${cf.idCard}</td>
                 <td>${cf.phone}</td>
                 <td>
                   <div style="display:flex;align-items:center;gap:8px;">
@@ -6049,7 +6051,7 @@ function renderCafeRentPage() {
                   </div>
                 </td>
                 <td>
-                  <button class="btn-success btn-sm" onclick="returnCafeRent('${cf.id}')">归还选中件数</button>
+                  <button class="btn-success btn-sm" onclick="returnCafeRent('${cf.id}', 'return')">归还</button>
                   <button class="btn-danger btn-sm" onclick="settleCafeRental('${cf.id}', 'damage')">报损</button>
                 </td>
                 
