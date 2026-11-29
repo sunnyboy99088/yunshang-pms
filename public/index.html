@@ -1058,6 +1058,9 @@
         <button class="btn-secondary btn-sm" onclick="simulateNewOnlineOrder()" title="模拟美团/携程/抖音/高德推送新订单">
           + 模拟新线上订单
         </button>
+        <button class="btn-secondary btn-sm" onclick="openReserveModal('')">
+          + 新增酒店预订
+        </button>
       </div>
       <div class="topbar-right">
         <span style="font-size:12px;color:#64748B;">当前时间：<strong id="realtime-clock" style="color:#0F172A;"></strong></span>
@@ -1525,6 +1528,99 @@
   </div>
 </div>
 
+<!-- ==================== 弹窗：酒店预订留房 ==================== -->
+<div class="modal-backdrop" id="reserveModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <span id="resModalTitle">酒店预订留房</span>
+      <button class="modal-close" onclick="closeModal('reserveModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="seg-tabs" style="margin-bottom:12px;">
+        <button type="button" class="seg-tab active" id="tabResOffline" onclick="switchReserveMode('offline')">线下预订（电话/微信/到店）</button>
+        <button type="button" class="seg-tab" id="tabResOnline" onclick="switchReserveMode('online')">线上平台订单锁房</button>
+      </div>
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label">预订房间*</label>
+          <select id="resRoomId" onchange="recalcReserveFee()"></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">预抵日期*</label>
+          <input type="date" id="resArriveDate" onchange="recalcReserveFee()">
+        </div>
+
+        <!-- 线上平台锁房控件 -->
+        <div class="form-group" id="resOnlinePlatGroup" style="display:none;">
+          <label class="form-label">线上预订平台</label>
+          <select id="resOnlinePlatform" onchange="onResOnlinePlatformChange()"></select>
+        </div>
+        <div class="form-group" id="resOnlineOrderGroup" style="display:none;">
+          <label class="form-label">未核销线上订单</label>
+          <select id="resOnlineOrderSelect" onchange="onSelectResOnlineOrder()"></select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">预订天数*</label>
+          <div class="stepper-group">
+            <button type="button" class="stepper-btn" onclick="stepReserveDays(-1)">−</button>
+            <input type="number" id="resDays" class="stepper-input" min="1" max="30" value="1" oninput="recalcReserveFee()">
+            <button type="button" class="stepper-btn" onclick="stepReserveDays(1)">+</button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">预计退房时间</label>
+          <input type="text" id="resCheckoutTime" readonly>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">预订人姓名*</label>
+          <input type="text" id="resGuestName" placeholder="如：张三">
+        </div>
+        <div class="form-group">
+          <label class="form-label">联系电话*</label>
+          <input type="text" id="resGuestPhone" placeholder="11位手机号">
+        </div>
+        <div class="form-group">
+          <label class="form-label">身份证号（可到店补录）</label>
+          <input type="text" id="resGuestIdCard" placeholder="选填，到店办理入住时可自动抓取">
+        </div>
+        <div class="form-group">
+          <label class="form-label">最晚保留时间</label>
+          <select id="resHoldUntil">
+            <option value="18:00">当日 18:00（常规保留）</option>
+            <option value="20:00" selected>当日 20:00（晚到保留）</option>
+            <option value="22:00">当日 22:00（担保保留）</option>
+            <option value="次日 02:00">次日 02:00（通宵保留）</option>
+          </select>
+        </div>
+
+        <div class="form-group" id="resChannelGroup">
+          <label class="form-label">预收款渠道</label>
+          <select id="resChannel"></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" id="resFeeLabel">预收房费/定金（元，未收填0）</label>
+          <input type="number" id="resPrepaidFee" min="0" value="0">
+        </div>
+        <div class="form-group">
+          <label class="form-label">预收押金（元）</label>
+          <input type="number" id="resPrepaidDeposit" min="0" value="0">
+        </div>
+        <div class="form-group">
+          <label class="form-label">备注（特殊要求/指定外设）</label>
+          <input type="text" id="resRemark" placeholder="如：靠窗、预留罗技GPW5">
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" onclick="closeModal('reserveModal')">取消</button>
+      <button class="btn-primary" id="resSubmitBtn" onclick="submitReservation()">确认预订锁房</button>
+    </div>
+  </div>
+</div>
+  
 <!-- ==================== 弹窗6：独立【退房结算】弹窗 ==================== -->
 <div class="modal-backdrop" id="checkoutModal">
   <div class="modal-box">
@@ -2872,20 +2968,34 @@ function renderRoomsPage() {
           ${regPreview ? `<div style="margin-top:4px;font-size:11.5px;color:#059669;font-weight:600;">旅馆业网页已登记：${regPreview.name}（点办理入住自动填入）</div>` : ''}
         </div>
       `;
-      actionsHtml = `<div class="room-actions-single"><button class="btn-primary" onclick="openCheckInModal('${room.id}', 'offline', '')">办理入住</button></div>`;
+      actionsHtml = `
+        <div class="room-actions-single">
+          <button class="btn-primary" onclick="openCheckInModal('${room.id}', 'offline', '')">办理入住</button>
+          <button class="btn-secondary" onclick="openReserveModal('${room.id}')">预订留房</button>
+        </div>
+      `;
     } else if (room.status === 'reserved' && s) {
+      const chBadge = s.payMode === 'online'
+        ? `<span class="badge ${getChannelBadgeClass(s.channel)}">线上·${s.channel}</span>`
+        : `<span class="badge ch-offline">线下预订</span>`;
+      const ciAction = s.payMode === 'online' && s.orderNo
+        ? `openCheckInModal('${room.id}', 'online', '${s.orderNo}')`
+        : `openCheckInModal('${room.id}', 'offline', '')`;
+
       bodyHtml = `
         <div class="guest-box">
+          <div class="guest-row"><span>预订来源：</span>${chBadge}</div>
           <div class="guest-row"><span>预抵客人：</span><strong>${s.guestName}</strong></div>
           <div class="guest-row"><span>电话号码：</span><strong>${s.phone}</strong></div>
-          <div class="guest-row"><span>预抵时间：</span><strong>${s.checkinTime}</strong></div>
+          <div class="guest-row"><span>预抵保留：</span><strong>${s.checkinTime}</strong></div>
           <div class="guest-row"><span>预离时间：</span><strong>${s.checkoutTime}</strong></div>
           <div class="guest-row"><span>预收房费/押金：</span><strong>¥${s.fee} / ¥${s.deposit}</strong></div>
+          ${s.remark ? `<div class="guest-row"><span>预订备注：</span><strong style="color:#0369A1;">${s.remark}</strong></div>` : ''}
         </div>
       `;
       actionsHtml = `
         <div class="room-actions-single">
-          <button class="btn-primary" onclick="openCheckInModal('${room.id}', 'offline', '')">到店办理入住</button>
+          <button class="btn-primary" onclick="${ciAction}">到店办理入住</button>
           <button class="btn-secondary" onclick="cancelReservation('${room.id}')">取消预订</button>
         </div>
       `;
@@ -3001,14 +3111,251 @@ function finishCleaning(roomId) {
 
 function cancelReservation(roomId) {
   const room = state.rooms.find(r => r.id === roomId);
-  if (room && room.status === 'reserved') {
-    room.status = 'free';
-    room.stay = null;
-    showToast(`已取消 ${roomId}房 预订，恢复为空闲`, 'info');
-    renderAll();
+  if (!room || room.status !== 'reserved') return;
+  const s = room.stay;
+
+  if (s && s.orderNo) {
+    const ord = state.onlineOrders.find(o => o.orderNo === s.orderNo);
+    if (ord) ord.reservedRoom = '';
+  }
+
+  // 若预订时收过线下预付款或押金，取消预订时自动生成负向退订流水
+  if (s && s.payMode === 'offline' && ((s.fee || 0) > 0 || (s.deposit || 0) > 0)) {
+    state.ledger.unshift({
+      id: 'L' + Date.now(),
+      date: SYS_TODAY_STR,
+      time: SYS_NOW_STR.slice(11),
+      shift: state.currentShiftName,
+      roomId: room.id,
+      guestName: s.guestName,
+      idCard: s.idCard || '',
+      payMode: 'offline',
+      channel: s.channel || '微信',
+      bizType: 'reserve_cancel',
+      desc: `取消预订退还预收房费¥${s.fee || 0}/押金¥${s.deposit || 0}`,
+      stdFee: 0,
+      fee: -(s.fee || 0),
+      deposit: -(s.deposit || 0),
+      cashier: state.currentCashier,
+      auditStatus: 'pending',
+      locked: false
+    });
+  }
+
+  room.status = 'free';
+  room.stay = null;
+  showToast(`已取消 ${roomId}房 预订，房态恢复为空闲`, 'info');
+  renderAll();
+}
+
+// ==================== 酒店预订管理 ====================
+let __resMode = 'offline';
+
+function openReserveModal(presetRoomId = '') {
+  const freeRooms = state.rooms.filter(r => r.status === 'free');
+  if (!freeRooms.length) {
+    showToast('当前没有空闲房间可供预订', 'warn');
+    return;
+  }
+
+  __resMode = 'offline';
+  const roomSel = document.getElementById('resRoomId');
+  roomSel.innerHTML = freeRooms.map(r =>
+    `<option value="${r.id}">${r.id}房 · ${r.type}（今日¥${r.todayDayPrice}/天）</option>`
+  ).join('');
+  if (presetRoomId && freeRooms.some(r => r.id === presetRoomId)) {
+    roomSel.value = presetRoomId;
+  }
+
+  document.getElementById('resArriveDate').value = SYS_TODAY_STR;
+  document.getElementById('resDays').value = 1;
+  document.getElementById('resGuestName').value = '';
+  document.getElementById('resGuestPhone').value = '';
+  document.getElementById('resGuestIdCard').value = '';
+  document.getElementById('resPrepaidFee').value = 0;
+  document.getElementById('resPrepaidDeposit').value = 0;
+  document.getElementById('resRemark').value = '';
+
+  const activeOff = state.offlineChannels.filter(c => c.enabled);
+  document.getElementById('resChannel').innerHTML = activeOff.length
+    ? activeOff.map(c => `<option value="${c.name}">${c.name}</option>`).join('')
+    : '<option value="微信">微信</option>';
+
+  const activePlats = state.otaPlatforms.filter(p => p.enabled);
+  document.getElementById('resOnlinePlatform').innerHTML = activePlats.length
+    ? activePlats.map(p => `<option value="${p.name}">${p.name}</option>`).join('')
+    : '<option value="">暂无启用线上平台</option>';
+
+  switchReserveMode('offline');
+  openModal('reserveModal');
+}
+
+function switchReserveMode(mode) {
+  __resMode = mode;
+  const isOff = mode === 'offline';
+  document.getElementById('tabResOffline')?.classList.toggle('active', isOff);
+  document.getElementById('tabResOnline')?.classList.toggle('active', !isOff);
+
+  document.getElementById('resChannelGroup').style.display = isOff ? 'flex' : 'none';
+  document.getElementById('resOnlinePlatGroup').style.display = !isOff ? 'flex' : 'none';
+  document.getElementById('resOnlineOrderGroup').style.display = !isOff ? 'flex' : 'none';
+
+  const daysInp = document.getElementById('resDays');
+  const feeInp = document.getElementById('resPrepaidFee');
+  const btn = document.getElementById('resSubmitBtn');
+
+  if (isOff) {
+    daysInp.readOnly = false;
+    feeInp.readOnly = false;
+    document.getElementById('resFeeLabel').textContent = '预收房费/定金（元，未收填0）';
+    if (btn) btn.disabled = false;
+    recalcReserveFee();
+  } else {
+    daysInp.readOnly = true;
+    feeInp.readOnly = true;
+    document.getElementById('resFeeLabel').textContent = '线上订单结算底价（自动锁定）';
+    onResOnlinePlatformChange();
   }
 }
 
+function onResOnlinePlatformChange() {
+  const plat = document.getElementById('resOnlinePlatform')?.value || '';
+  const orders = state.onlineOrders.filter(o => o.platform === plat && !o.used);
+  const sel = document.getElementById('resOnlineOrderSelect');
+  const btn = document.getElementById('resSubmitBtn');
+
+  if (!orders.length) {
+    sel.innerHTML = '<option value="">该平台暂无未核销线上订单</option>';
+    document.getElementById('resPrepaidFee').value = 0;
+    if (btn) btn.disabled = true;
+    recalcReserveFee();
+    return;
+  }
+
+  sel.innerHTML = orders.map(o =>
+    `<option value="${o.orderNo}">${o.orderNo} · ${o.guestName} (${o.days}晚 / ¥${o.bottomPrice})</option>`
+  ).join('');
+  if (btn) btn.disabled = false;
+  onSelectResOnlineOrder();
+}
+
+function onSelectResOnlineOrder() {
+  const orderNo = document.getElementById('resOnlineOrderSelect')?.value || '';
+  const ord = state.onlineOrders.find(o => o.orderNo === orderNo);
+  if (!ord) return;
+
+  document.getElementById('resDays').value = Math.max(1, parseInt(ord.days, 10) || 1);
+  document.getElementById('resPrepaidFee').value = ord.bottomPrice || 0;
+  if (!document.getElementById('resGuestName').value) {
+    document.getElementById('resGuestName').value = ord.guestName || '';
+    document.getElementById('resGuestPhone').value = ord.phone || '';
+    document.getElementById('resGuestIdCard').value = ord.idCard || '';
+  }
+  recalcReserveFee();
+}
+
+function stepReserveDays(delta) {
+  if (__resMode === 'online') return;
+  const inp = document.getElementById('resDays');
+  const next = Math.max(1, Math.min(30, (parseInt(inp.value, 10) || 1) + delta));
+  inp.value = next;
+  recalcReserveFee();
+}
+
+function recalcReserveFee() {
+  const arriveDate = document.getElementById('resArriveDate').value || SYS_TODAY_STR;
+  const days = Math.max(1, parseInt(document.getElementById('resDays').value, 10) || 1);
+  document.getElementById('resDays').value = days;
+  document.getElementById('resCheckoutTime').value = addDaysStr(arriveDate, days) + ' 14:00';
+}
+
+function submitReservation() {
+  const roomId = document.getElementById('resRoomId').value;
+  const room = state.rooms.find(r => r.id === roomId);
+  if (!room || room.status !== 'free') {
+    showToast('所选房间当前不可预订，请刷新后重试', 'error');
+    return;
+  }
+
+  const guestName = document.getElementById('resGuestName').value.trim();
+  const phone = document.getElementById('resGuestPhone').value.trim();
+  const idCard = document.getElementById('resGuestIdCard').value.trim();
+  if (!guestName || !phone) {
+    showToast('请填写预订人姓名和联系电话', 'error');
+    return;
+  }
+
+  const arriveDate = document.getElementById('resArriveDate').value || SYS_TODAY_STR;
+  const holdUntil = document.getElementById('resHoldUntil').value;
+  const days = Math.max(1, parseInt(document.getElementById('resDays').value, 10) || 1);
+  const checkoutTime = document.getElementById('resCheckoutTime').value;
+  const fee = parseFloat(document.getElementById('resPrepaidFee').value) || 0;
+  const deposit = parseFloat(document.getElementById('resPrepaidDeposit').value) || 0;
+  const remark = document.getElementById('resRemark').value.trim();
+
+  let payMode = 'offline';
+  let channel = document.getElementById('resChannel').value || '微信';
+  let orderNo = '';
+
+  if (__resMode === 'online') {
+    payMode = 'online';
+    channel = document.getElementById('resOnlinePlatform').value;
+    orderNo = document.getElementById('resOnlineOrderSelect').value;
+    const ord = state.onlineOrders.find(o => o.orderNo === orderNo);
+    if (!ord || ord.used) {
+      showToast('请选择有效的未核销线上订单', 'error');
+      return;
+    }
+    ord.reservedRoom = roomId;
+  }
+
+  room.status = 'reserved';
+  room.stay = {
+    guestName,
+    idCard,
+    phone,
+    payMode,
+    channel,
+    orderNo,
+    stayType: 'day',
+    days,
+    hours: 0,
+    fee,
+    deposit,
+    checkinTime: `${arriveDate}（保留至 ${holdUntil}）`,
+    checkoutTime,
+    remark,
+    peripherals: []
+  };
+
+  // 若预订时已收线下定金/房费或押金，实时记入本班流水
+  if (payMode === 'offline' && (fee > 0 || deposit > 0)) {
+    state.ledger.unshift({
+      id: 'L' + Date.now(),
+      date: SYS_TODAY_STR,
+      time: SYS_NOW_STR.slice(11),
+      shift: state.currentShiftName,
+      roomId: room.id,
+      guestName,
+      idCard,
+      payMode: 'offline',
+      channel,
+      bizType: 'reserve',
+      desc: `预订预收 ${days}天（预抵${arriveDate}）`,
+      stdFee: days * room.defaultDayPrice,
+      fee,
+      deposit,
+      cashier: state.currentCashier,
+      auditStatus: 'pending',
+      locked: false
+    });
+  }
+
+  closeModal('reserveModal');
+  showToast(`${room.id}房已成功为【${guestName}】预订留房（保留至 ${holdUntil}）`, 'success');
+  renderAll();
+}
+  
 // ==================== 办理入住弹窗 ====================
 function openCheckInModal(roomId, mode = 'offline', presetOrderNo = '') {
   reconcileAllPeripherals();
