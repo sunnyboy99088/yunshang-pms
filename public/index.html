@@ -6048,8 +6048,11 @@ function renderCafeRentPage() {
                     <button type="button" class="stepper-btn" onclick="stepCafeSettleQty('${cf.id}', 1)">+</button>
                   </div>
                 </td>
-                <td><button class="btn-success btn-sm" onclick="returnCafeRent('${cf.id}')">归还选中件数</button></td>
-                <button class="btn-danger btn-sm" onclick="settleCafeRental('${cf.id}', 'damage')">报损</button>
+                <td>
+                  <button class="btn-success btn-sm" onclick="returnCafeRent('${cf.id}')">归还选中件数</button>
+                  <button class="btn-danger btn-sm" onclick="settleCafeRental('${cf.id}', 'damage')">报损</button>
+                </td>
+                
               </tr>
             `).join('') : '<tr><td colspan="9" style="text-align:center;color:#94A3B8;padding:18px;">当前网吧无在借外设</td></tr>'}
           </tbody>
