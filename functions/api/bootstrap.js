@@ -367,8 +367,8 @@ export async function onRequestPost(context) {
       statements.push(
         db.prepare(`INSERT INTO peripheral_incidents (
           id, incident_type, peri_id, peri_name, qty, source_label, guest_name, fault, contact, address, status, handle_note, created_time, operator
-        ) VALUES (?1, 'damage', ?2, ?3, ?4, ?5, ?6, '', '', '', ?7, ?8, ?9, ?10)`)
-          .bind(d.id, d.periId, d.periName, d.qty, d.sourceLabel || "", d.guestName || "", d.status || "pending", d.handleNote || "", d.time, d.operator || "")
+        ) VALUES (?1, 'damage', ?2, ?3, ?4, ?5, ?6, ?7, '', '', ?8, ?9, ?10, ?11)`)
+          .bind(d.id, d.periId, d.periName, d.qty, d.sourceLabel || "", d.guestName || "", d.faultDesc || d.fault || "", d.status || "pending", d.handleNote || "", d.time, d.operator || "")
       );
     });
     (st.repairItems || []).forEach(rp => {
@@ -376,7 +376,7 @@ export async function onRequestPost(context) {
         db.prepare(`INSERT INTO peripheral_incidents (
           id, incident_type, peri_id, peri_name, qty, source_label, guest_name, fault, contact, address, status, handle_note, created_time, operator
         ) VALUES (?1, 'repair', ?2, ?3, ?4, '', '', ?5, ?6, ?7, 'repairing', '', ?8, ?9)`)
-          .bind(rp.id, rp.periId, rp.periName, rp.qty, rp.fault || "", rp.contact || "", rp.address || "", rp.sendTime, rp.operator || "")
+          .bind(rp.id, rp.periId, rp.periName, rp.qty, rp.fault || rp.faultDesc || rp.reason || "", rp.contact || "", rp.address || "", rp.sendTime, rp.operator || "")
       );
     });
 
