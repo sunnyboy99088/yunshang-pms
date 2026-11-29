@@ -6055,58 +6055,6 @@ function renderCafeRentPage() {
                   <button class="btn-success btn-sm" onclick="returnCafeRent('${cf.id}', 'return')">归还</button>
                   <button class="btn-danger btn-sm" onclick="settleCafeRental('${cf.id}', 'damage')">报损</button>
                 </td>
-              </tr>
-            `).join('') : '<tr><td colspan="10" style="text-align:center;color:#94A3B8;padding:18px;">当前网吧无在借外设</td></tr>'}
-          </tbody>
-        </table>
-      </div>
-    </div>
-
-    <div class="card">
-      <div style="font-weight:700;font-size:15px;margin-bottom:10px;">网吧当前在借外设列表（支持按件数归还）</div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>机号</th>
-              <th>客人</th>
-              <th>身份证号</th>
-              <th>电话</th>
-              <th>外设图示/名称</th>
-              <th>在借数量</th>
-              <th>租金/押金</th>
-              <th>借出时间</th>
-              <th>归还件数</th>
-              <th>操作</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${state.cafeRentals.length ? state.cafeRentals.map(cf => `
-              <tr>
-                <td><strong>${cf.machineNo}</strong></td>
-                <td>${cf.guestName}</td>
-                <td>${cf.idCard}</td>
-                <td>${cf.phone}</td>
-                <td>
-                  <div style="display:flex;align-items:center;gap:8px;">
-                    ${renderPeriImage4x3Html(cf.periId, 'xs')}
-                    <strong>${cf.periName}</strong>
-                  </div>
-                </td>
-                <td><span class="badge badge-occupied">${cf.qty} 件</span></td>
-                <td>¥${cf.rentFee} / 押金¥${cf.deposit}</td>
-                <td>${formatFullDateTimeStr(cf.rentTime)}</td>
-                <td style="width:128px;">
-                  <div class="stepper-group">
-                    <button type="button" class="stepper-btn" onclick="stepCafeSettleQty('${cf.id}', -1)">−</button>
-                    <input type="number" id="cafeSettleQty_${cf.id}" class="stepper-input" min="1" max="${cf.qty}" value="1" oninput="clampCafeSettleQty('${cf.id}')">
-                    <button type="button" class="stepper-btn" onclick="stepCafeSettleQty('${cf.id}', 1)">+</button>
-                  </div>
-                </td>
-                <td>
-                  <button class="btn-success btn-sm" onclick="returnCafeRent('${cf.id}', 'return')">归还</button>
-                  <button class="btn-danger btn-sm" onclick="settleCafeRental('${cf.id}', 'damage')">报损</button>
-                </td>
                 
               </tr>
             `).join('') : '<tr><td colspan="9" style="text-align:center;color:#94A3B8;padding:18px;">当前网吧无在借外设</td></tr>'}
