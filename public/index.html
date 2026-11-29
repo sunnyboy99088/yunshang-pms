@@ -1627,15 +1627,15 @@
         </div>
         <div class="form-group">
           <label class="form-label">故障原因 *</label>
-          <input type="text" id="sendRepairFault" placeholder="必填：如滚轮回滚 / 轴体连击 / 单边无声">
+          <textarea id="sendRepairFault" rows="3" placeholder="必填：如滚轮回滚 / 轴体连击 / 单边无声"></textarea>
         </div>
         <div class="form-group">
-          <label class="form-label">售后联系人或公司联系电话 *</label>
-          <input type="text" id="sendRepairContact" placeholder="必填：如 售后专员陈工 13800138000 / 400-800-1234">
+          <label class="form-label">售后联系人或售后地址 *</label>
+          <input type="text" id="sendRepairContact" placeholder="必填：如：XX市高新区售后维修中心3楼">
         </div>
         <div class="form-group">
-          <label class="form-label">售后地址 / 售后单号</label>
-          <input type="text" id="sendRepairAddress" placeholder="如：XX市高新区售后维修中心3楼 / SH-20261126-01">
+          <label class="form-label">联系电话</label>
+          <input type="text" id="sendRepairAddress" placeholder="必填：如 售后专员陈工 13800138000 / 400-800-1234">
         </div>
       </div>
     </div>
@@ -1820,16 +1820,16 @@
       <div class="alert-box alert-warn" id="dmgToFactoryInfoBox"></div>
       <div class="form-grid" style="grid-template-columns:1fr;">
         <div class="form-group">
-          <label class="form-label">故障原因 *</label>
-          <input type="text" id="dmgFactoryFaultInput" placeholder="必填：请填写具体故障现象">
+          <label class="form-label">故障现象 *</label>
+          <textarea id="dmgFactoryFaultInput" rows="3" placeholder="必填：请填写具体故障现象"></textarea>
         </div>
         <div class="form-group">
-          <label class="form-label">售后联系人或公司联系电话 *</label>
-          <input type="text" id="dmgFactoryContactInput" placeholder="必填：售后联系人姓名或公司联系电话">
+          <label class="form-label">售后联系人或售后地址 *</label>
+          <input type="text" id="dmgFactoryContactInput" placeholder="必填：寄修地址或联系人">
         </div>
         <div class="form-group">
-          <label class="form-label">售后地址 / 维修单号</label>
-          <input type="text" id="dmgFactoryAddressInput" placeholder="选填：寄修地址或工单号">
+          <label class="form-label">联系电话 *</label>
+          <input type="text" id="dmgFactoryAddressInput" placeholder="必填：联系电话">
         </div>
       </div>
     </div>
@@ -4320,7 +4320,7 @@ function renderPeripheralsPage() {
               <th>送修数量</th>
               <th>故障原因</th>
               <th>售后联系人/电话</th>
-              <th>售后地址/单号</th>
+              <th>售后地址</th>
               <th>送修时间</th>
               <th>返修处理</th>
             </tr>
@@ -4335,9 +4335,9 @@ function renderPeripheralsPage() {
                   </div>
                 </td>
                 <td><span class="badge badge-repair">${rp.qty} 件</span></td>
-                <td>${rp.fault}</td>
+                <td style="white-space:pre-wrap;word-break:break-word;min-width:160px;max-width:260px;line-height:1.5;">${rp.fault}</td>
                 <td><strong>${rp.contact}</strong></td>
-                <td>${rp.address || '—'}</td>
+                <td style="white-space:pre-wrap;word-break:break-word;min-width:160px;max-width:260px;line-height:1.5;">${rp.address || '—'}</td>
                 <td>${formatFullDateTimeStr(rp.sendTime)}</td>
                 <td>
                   <button class="btn-success btn-sm" ${isAdmin ? '' : 'disabled'} onclick="openFinishRepairModal('${rp.id}')">确认返修</button>
