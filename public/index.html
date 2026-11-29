@@ -4247,9 +4247,11 @@ function renderPeripheralsPage() {
                     <button type="button" class="stepper-btn" onclick="stepBoardSettleQty('${b.key}', 1)">+</button>
                   </div>
                 </td>
-                <td style="display:flex;gap:6px;">
-                  <button class="btn-success btn-sm" onclick="quickReturnBorrowed('${b.key}')">归还</button>
-                  <button class="btn-danger btn-sm" onclick="quickDamageBorrowed('${b.key}')">报损</button>
+                <td>
+                  <div style="display:flex;align-items:center;gap:6px;">
+                    <button class="btn-success btn-sm" onclick="quickReturnBorrowed('${b.key}')">归还</button>
+                    <button class="btn-danger btn-sm" onclick="quickDamageBorrowed('${b.key}')">报损</button>
+                  </div>
                 </td>
               </tr>
             `).join('')}
