@@ -6049,7 +6049,7 @@ function renderCafeRentPage() {
                   </div>
                 </td>
                 <td>
-                  <button class="btn-success btn-sm" onclick="returnCafeRent('${cf.id}')">归还选中件数</button>
+                  <button class="btn-success btn-sm" onclick="settleCafeRental('${cf.id}', 'return')">归还</button>
                   <button class="btn-danger btn-sm" onclick="settleCafeRental('${cf.id}', 'damage')">报损</button>
                 </td>
                 
@@ -6172,13 +6172,12 @@ function submitCafeRent() {
   renderAll();
 }
 
-function returnCafeRent(cfId, action, overrideQty = null) {
-  const idx = state.cafeRentals.findIndex(x => x.id === cfId);
+function returnCafeRent(cfId) {
+  const idx = state.cafeRentals.findIndex(c => c.id === cfId);
   if (idx === -1) return;
   const cf = state.cafeRentals[idx];
   const qtyInp = document.getElementById('cafeSettleQty_' + cfId);
-  const rawQty = overrideQty !== null ? overrideQty : (parseInt(qtyInp?.value, 10) || 1);
-  const settleQty = Math.max(1, Math.min(cf.qty, rawQty));
+  const actualQty = Math.max(1, Math.min(cf.qty, parseInt(qtyInp?.value, 10) || cf.qty));
 
   if (action === 'return') {
     state.peripheralBorrowLogs.unshift({
@@ -6188,15 +6187,17 @@ function returnCafeRent(cfId, action, overrideQty = null) {
       targetNo: cf.machineNo + '机',
       guestName: cf.guestName,
       periName: cf.periName,
-      qty: settleQty,
+      qty: actualQty,
       action: '归还',
       amount: 0,
       operator: state.currentUserLabel
     });
-    cf.qty -= settleQty;
+  
+    cf.qty -= actualQty;
     if (cf.qty <= 0) state.cafeRentals.splice(idx, 1);
+  
     reconcileAllPeripherals();
-    showToast(`网吧 ${cf.machineNo}机已归还 ${settleQty} 件【${cf.periName}】，剩余 ${Math.max(0, cf.qty)} 件继续在借`, 'success');
+    showToast(`网吧 ${cf.machineNo}机 已归还 ${settleQty} 件【${cf.periName}】，剩余 ${Math.max(0, cf.qty)} 件继续在借`, 'success');
   } else {
     state.damageList.unshift({
       id: 'DMG-' + Date.now().toString().slice(-5),
@@ -6227,7 +6228,7 @@ function returnCafeRent(cfId, action, overrideQty = null) {
     reconcileAllPeripherals();
     showToast(`网吧 ${cf.machineNo}机已报损 ${settleQty} 件【${cf.periName}】（不扣押金），剩余 ${Math.max(0, cf.qty)} 件仍在借`, 'warn');
   }
-  renderAll();
+    renderAll();
 }
 
 // ==================== 4. 前台交接班 ====================
