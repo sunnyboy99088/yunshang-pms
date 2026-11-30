@@ -4238,6 +4238,46 @@ function submitPeripheralDamageModal() {
       showToast(`已报损网吧 ${cf.machineNo}机 ${actualQty} 件【${cf.periName}】（故障：${faultDesc}）`, 'warn');
       renderAll();
     }
+  } else if (ctx.mode === 'cafe_rental') {
+    const idx = state.cafeRentals.findIndex(c => c.id === ctx.cfId);
+    if (idx === -1) { closeModal('peripheralDamageModal'); return; }
+    const cf = state.cafeRentals[idx];
+    const actualQty = Math.min(cf.qty, ctx.qty);
+
+    state.damageList.unshift({
+      id: 'DMG-' + Date.now().toString().slice(-5),
+      periId: cf.periId,
+      periName: cf.periName,
+      qty: actualQty,
+      faultDesc,
+      sourceLabel: `网吧 ${cf.machineNo}机`,
+      guestName: cf.guestName,
+      time: SYS_NOW_STR,
+      operator: state.currentUserLabel,
+      status: 'pending',
+      handleNote: ''
+    });
+
+    state.peripheralBorrowLogs.unshift({
+      id: 'PB' + Date.now(),
+      time: SYS_NOW_STR,
+      targetType: '网吧',
+      targetNo: cf.machineNo + '机',
+      guestName: cf.guestName,
+      periName: cf.periName,
+      qty: actualQty,
+      action: `损坏报损（不扣押金）· 故障：${faultDesc}`,
+      amount: 0,
+      operator: state.currentUserLabel
+    });
+
+    cf.qty -= actualQty;
+    if (cf.qty <= 0) state.cafeRentals.splice(idx, 1);
+    state.periBorrowPage = 1;
+    reconcileAllPeripherals();
+    closeModal('peripheralDamageModal');
+    showToast(`网吧 ${cf.machineNo}机已报损 ${actualQty} 件【${cf.periName}】（故障：${faultDesc}）`, 'warn');
+    renderAll();
   }
 }
 
@@ -6277,37 +6317,19 @@ function settleCafeRental(cfId, action, overrideQty = null) {
     if (cf.qty <= 0) state.cafeRentals.splice(idx, 1);
     reconcileAllPeripherals();
     showToast(`网吧 ${cf.machineNo}机已归还 ${settleQty} 件【${cf.periName}】，剩余 ${Math.max(0, cf.qty)} 件继续在借`, 'success');
+    renderAll();
   } else {
-    state.damageList.unshift({
-      id: 'DMG-' + Date.now().toString().slice(-5),
+    // 共用“外设损坏报损登记”弹窗（强制填写故障说明）
+    openPeripheralDamageModal({
+      mode: 'cafe_rental',
+      cfId: cf.id,
+      qty: settleQty,
       periId: cf.periId,
       periName: cf.periName,
-      qty: settleQty,
       sourceLabel: `网吧 ${cf.machineNo}机`,
-      guestName: cf.guestName,
-      time: SYS_NOW_STR,
-      operator: state.currentUserLabel,
-      status: 'pending',
-      handleNote: ''
+      guestName: cf.guestName
     });
-    state.peripheralBorrowLogs.unshift({
-      id: 'PB' + Date.now(),
-      time: SYS_NOW_STR,
-      targetType: '网吧',
-      targetNo: cf.machineNo + '机',
-      guestName: cf.guestName,
-      periName: cf.periName,
-      qty: settleQty,
-      action: '损坏报损（不扣押金）',
-      amount: 0,
-      operator: state.currentUserLabel
-    });
-    cf.qty -= settleQty;
-    if (cf.qty <= 0) state.cafeRentals.splice(idx, 1);
-    reconcileAllPeripherals();
-    showToast(`网吧 ${cf.machineNo}机已报损 ${settleQty} 件【${cf.periName}】（不扣押金），剩余 ${Math.max(0, cf.qty)} 件仍在借`, 'warn');
   }
-  renderAll();
 }
 
 // ==================== 4. 前台交接班 ====================
