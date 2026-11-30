@@ -2033,10 +2033,35 @@
   
 <script>
 
-const SYS_NOW_STR = new Date().toLocaleString('sv-SE', {
-  timeZone: 'Asia/Shanghai',
-  hour12: false
-}).replace(/\//g, '-');
+function getNowStr() {
+  return new Date().toLocaleString('sv-SE', {
+    timeZone: 'Asia/Shanghai',
+    hour12: false
+  }).replace(/\//g, '-');
+}
+
+function getTodayStr() {
+  return getNowStr().slice(0, 10);
+}
+
+function getNowMs() {
+  return Date.now();
+}
+
+Object.defineProperty(window, 'SYS_NOW_STR', {
+  get: getNowStr,
+  configurable: true
+});
+
+Object.defineProperty(window, 'SYS_TODAY_STR', {
+  get: getTodayStr,
+  configurable: true
+});
+
+Object.defineProperty(window, 'SYS_NOW_MS', {
+  get: getNowMs,
+  configurable: true
+});
 
 const SYS_TODAY_STR = SYS_NOW_STR.slice(0, 10);
 
