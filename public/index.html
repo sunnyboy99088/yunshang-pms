@@ -3918,6 +3918,7 @@ async function submitCheckIn() {
     channel,
     bizType: 'checkin',
     desc: baseDesc + deductTag,
+    checkoutTime,
     stdFee: Math.max(0, stdFee - prepaidFee),
     fee: ledgerFee,
     deposit: dueDeposit,
@@ -4518,6 +4519,7 @@ function submitSwapRoom() {
       channel,
       bizType: isUp ? 'swap_up' : 'swap_down',
       desc,
+      checkoutTime: s.checkoutTime || '',
       stdFee: Math.abs(res.diffAmount),
       fee: res.diffAmount,
       deposit: 0,
@@ -4736,6 +4738,7 @@ function submitExtend() {
       channel: platform,
       bizType: 'extend',
       desc: `线上续住 ${days}天 (${orderNo}·至${newCheckout.slice(0, 10)})`,
+      checkoutTime: newCheckout,
       stdFee: days * room.defaultDayPrice,
       fee,
       deposit: 0,
@@ -4780,6 +4783,7 @@ function submitExtend() {
     channel,
     bizType: 'extend',
     desc: `续住 ${days}天 (至${newCheckout.slice(0, 10)})`,
+    checkoutTime: newCheckout,
     stdFee: days * room.defaultDayPrice,
     fee,
     deposit: 0,
@@ -6392,7 +6396,7 @@ function renderHandoverPage() {
       <td><strong style="color:${l.fee < 0 ? '#DC2626' : '#0F172A'}">${l.fee < 0 ? '-¥' + Math.abs(l.fee) : '¥' + l.fee}</strong></td>
       <td>¥${l.deposit || 0}</td>
       <td>${formatFullDateTimeStr(l.date + ' ' + l.time)}</td>
-      <td><strong>${getLedgerExpectedCheckout(l)}</strong></td>
+      <td>${getLedgerExpectedCheckout(l)}</td>
       <td>${l.cashier}</td>
     </tr>
   `).join('') || '<tr><td colspan="9" style="text-align:center;color:#94A3B8;padding:18px;">本班暂无未锁定流水</td></tr>';
