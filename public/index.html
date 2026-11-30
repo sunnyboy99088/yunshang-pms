@@ -7657,53 +7657,6 @@ setInterval(async () => {
   setInterval(updateClock, 1000);
 })();
 
-<!-- 美团订单抓取与入库弹窗 -->
-<div class="modal-backdrop" id="mtSyncModal">
-  <div class="modal" style="max-width:680px;">
-    <div class="modal-header">
-      <h3>美团订单自动抓取 &amp; 入库</h3>
-      <button class="modal-close" onclick="closeModal('mtSyncModal')">&times;</button>
-    </div>
-    <div class="modal-body">
-      <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:12px;font-size:13px;">
-        <label style="display:flex;align-items:center;gap:6px;">
-          <input type="checkbox" id="mtAutoEnabled"> 每 <input type="number" id="mtIntervalMin" min="1" max="120" value="5" style="width:64px;padding:4px 6px;"> 分钟自动抓取
-        </label>
-        <label style="display:flex;align-items:center;gap:6px;">
-          <input type="checkbox" id="mtSaveLocalTxt" checked> 同步推送到本地 TXT 服务
-        </label>
-      </div>
-
-      <div style="margin-bottom:10px;">
-        <div style="font-size:12px;color:#475569;margin-bottom:4px;">美团订单接口 URL</div>
-        <input type="text" id="mtApiUrlInput" style="width:100%;padding:8px;font-size:12px;">
-      </div>
-
-      <div style="margin-bottom:10px;">
-        <div style="font-size:12px;color:#475569;margin-bottom:4px;">本地 TXT 接收地址</div>
-        <input type="text" id="mtLocalSaveUrlInput" style="width:100%;padding:8px;font-size:12px;">
-      </div>
-
-      <div style="margin-bottom:10px;">
-        <div style="font-size:12px;color:#475569;margin-bottom:4px;">若浏览器跨域拦截直连，可将接口返回的 JSON 粘贴到下方后点击“解析并入库”</div>
-        <textarea id="mtManualJsonInput" rows="4" placeholder='粘贴包含 {"data":{"results":[...]}} 的 JSON...' style="width:100%;padding:8px;font-size:12px;"></textarea>
-      </div>
-
-      <div id="mtSyncStatusBox" style="font-size:12px;color:#334155;background:#F8FAFC;border:1px solid #E2E8F0;padding:8px 10px;border-radius:6px;">
-        状态：就绪
-      </div>
-    </div>
-    <div class="modal-footer" style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">
-      <button class="btn-secondary btn-sm" onclick="parseAndSaveMeituanJson()">解析并入库</button>
-      <button class="btn-secondary btn-sm" onclick="runMeituanOrderSync(true)">立即抓取一次</button>
-      <button class="btn-primary btn-sm" onclick="saveMeituanSyncConfig()">保存设置并应用</button>
-    </div>
-  </div>
-</div>
-
-
-
-  
 syncStatDateDefaultsToToday(true);
 restoreExistingAuthSession();
 
