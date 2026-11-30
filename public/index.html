@@ -3784,6 +3784,11 @@ async function submitCheckIn() {
   }
 
   const room = state.rooms.find(r => r.id === roomId);
+  if (!room) {
+    showToast('未找到所选房间，请刷新后重试', 'error');
+    return;
+  }
+
   const isFromReserved = room.status === 'reserved' && room.stay;
   const prepaidFee = isFromReserved ? (Number(room.stay.fee) || 0) : 0;
   const prepaidDeposit = isFromReserved ? (Number(room.stay.deposit) || 0) : 0;
@@ -3862,7 +3867,7 @@ async function submitCheckIn() {
     }
   });
 
-  const finalStayFee = mode === 'offline' ? grossFee : (grossFee + prepaidFee);
+  const finalStayFee = grossFee;
 
   room.status = 'occupied';
   room.stay = {
@@ -3870,7 +3875,7 @@ async function submitCheckIn() {
     payMode: mode, channel, orderNo,
     stayType, days, hours,
     fee: finalStayFee,
-    origDailyPaid: stayType === 'day' ? Math.round((finalStayFee / days) * 100) / 100 : finalStayFee,
+    origDailyPaid: (stayType === 'day' && days > 0) ? Math.round((finalStayFee / days) * 100) / 100 : finalStayFee,
     deposit: totalDeposit,
     checkinTime: SYS_NOW_STR, checkoutTime,
     peripherals: rentedPeris
@@ -3909,9 +3914,6 @@ async function submitCheckIn() {
     locked: false
   });
 
-  closeModal('checkInModal');
-  renderAll();
-
   const successMsg = (prepaidFee > 0 || prepaidDeposit > 0)
     ? `${roomId}房预订转入住成功！已抵扣预收房费¥${prepaidFee}、押金¥${prepaidDeposit}`
     : `${roomId}房办理入住成功！今日房价/钟点房价已恢复默认，最大入住天数恢复为 1`;
@@ -3919,12 +3921,16 @@ async function submitCheckIn() {
   if (typeof pushStateToCloudDb === 'function') {
     try {
       await pushStateToCloudDb();
+      closeModal('checkInModal');
+      renderAll();
       showToast(successMsg, 'success');
     } catch (err) {
       console.error('同步入住数据到云端失败:', err);
-      showToast('页面已办理入住，但同步数据库失败，请稍后重试', 'error');
+      showToast('办理入住未同步到数据库，请检查后重试', 'error');
     }
   } else {
+    closeModal('checkInModal');
+    renderAll();
     showToast(successMsg, 'success');
   }
 }
