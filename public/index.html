@@ -3815,7 +3815,7 @@ function onSelectPlatformOrder() {
   }
 }
 
-function submitCheckIn() {
+async function submitCheckIn() {
   reconcileAllPeripherals();
   const roomId = document.getElementById('ciRoomId').value;
   const guestName = document.getElementById('ciGuestName').value.trim();
@@ -3843,7 +3843,7 @@ function submitCheckIn() {
   let hours = 0;
   let stdFee = room.todayDayPrice;
   let grossFee = parseFloat(document.getElementById('ciRoomFee').value) || 0;
-  let ledgerFee = grossFee; // 本次到店实际收款（若线下转入已扣减预收，则为补收差额）
+  let ledgerFee = grossFee;
 
   if (mode === 'offline') {
     channel = document.getElementById('ciOfflineChannel').value;
@@ -3864,7 +3864,6 @@ function submitCheckIn() {
       grossFee = Math.round(room.todayHourPrice * mult);
       stdFee = Math.round(room.defaultHourPrice * mult);
     }
-    // [新增] 线下转入住：本次流水仅记扣减预收后的实收差额
     ledgerFee = grossFee - prepaidFee;
   } else {
     channel = document.getElementById('ciOnlinePlatform').value;
@@ -3906,7 +3905,6 @@ function submitCheckIn() {
     }
   });
 
-  // 房间在店记录保留【全程总房费】与【累计总押金】，方便后续换房补差和退房退全额押金
   const finalStayFee = mode === 'offline' ? grossFee : (grossFee + prepaidFee);
 
   room.status = 'occupied';
@@ -3921,7 +3919,6 @@ function submitCheckIn() {
     peripherals: rentedPeris
   };
 
-  // 确认办理入住后：今日房价恢复跟默认房价一样，今日钟点房价恢复与默认钟点房价一样，最大入住天数恢复为 1
   room.todayDayPrice = room.defaultDayPrice;
   room.todayHourPrice = room.defaultHourPrice;
   room.maxCheckInDays = 1;
@@ -3956,13 +3953,23 @@ function submitCheckIn() {
   });
 
   closeModal('checkInModal');
-  showToast(
-    (prepaidFee > 0 || prepaidDeposit > 0)
-      ? `${roomId}房预订转入住成功！已抵扣预收房费¥${prepaidFee}、押金¥${prepaidDeposit}`
-      : `${roomId}房办理入住成功！今日房价/钟点房价已恢复默认，最大入住天数恢复为 1`,
-    'success'
-  );
   renderAll();
+
+  const successMsg = (prepaidFee > 0 || prepaidDeposit > 0)
+    ? `${roomId}房预订转入住成功！已抵扣预收房费¥${prepaidFee}、押金¥${prepaidDeposit}`
+    : `${roomId}房办理入住成功！今日房价/钟点房价已恢复默认，最大入住天数恢复为 1`;
+
+  if (typeof pushStateToCloudDb === 'function') {
+    try {
+      await pushStateToCloudDb();
+      showToast(successMsg, 'success');
+    } catch (err) {
+      console.error('同步入住数据到云端失败:', err);
+      showToast('页面已办理入住，但同步数据库失败，请稍后重试', 'error');
+    }
+  } else {
+    showToast(successMsg, 'success');
+  }
 }
 
 // ==================== 独立【外设租借/归还/报损】弹窗 ====================
@@ -7500,15 +7507,19 @@ async function pushStateToCloudDb() {
       return;
     }
     const data = await res.json();
-    if (data && data.ok && data.version) {
+    if (!res.ok || !data || !data.ok) {
+      throw new Error(data?.message || `同步失败 (HTTP ${res.status})`);
+    }
+    if (data.version) {
       __pmsDbVersion = data.version;
     }
   } catch (err) {
     console.warn('写入 D1 数据库失败:', err);
+    throw err;
   } finally {
     __pmsSyncInFlight = false;
     if (__pmsPendingDirty) {
-      pushStateToCloudDb();
+      await pushStateToCloudDb();
     }
   }
 }
