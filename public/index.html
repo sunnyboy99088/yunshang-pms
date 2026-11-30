@@ -7440,7 +7440,7 @@ async function initCloudDatabaseSync() {
     if (data.initialized && data.state) {
       __pmsDbVersion = data.version || '';
       applyServerStatePreservingSession(data.state);
-      if (state.isLoggedIn) __rawRenderAll();
+      if (state.isLoggedIn) renderAll();
     } else {
       await pushStateToCloudDb();
     }
@@ -7488,14 +7488,24 @@ async function pushStateToCloudDb() {
   }
 }
 
-const __rawRenderAll = renderAll;
-renderAll = function() {
-  __rawRenderAll();
-  if (state.isLoggedIn) {
-    clearTimeout(__pmsSyncDebounce);
-    __pmsSyncDebounce = setTimeout(pushStateToCloudDb, 220);
+async function syncAfterMutation(options = {}) {
+  const { awaitCloud = false, rerender = true } = options;
+  if (rerender) {
+    renderAll();
   }
-};
+  if (!state.isLoggedIn || typeof pushStateToCloudDb !== 'function') return;
+
+  if (awaitCloud) {
+    await pushStateToCloudDb();
+  } else {
+    clearTimeout(__pmsSyncDebounce);
+    __pmsSyncDebounce = setTimeout(() => {
+      pushStateToCloudDb().catch(err => {
+        console.warn('后台同步失败:', err);
+      });
+    }, 220);
+  }
+}
 
 // 页面刷新时自动校验 Cookie 会话，已登录则无缝恢复无需重输密码
 async function restoreExistingAuthSession() {
@@ -7523,7 +7533,7 @@ setInterval(async () => {
     if (data && data.ok && data.initialized && data.state && data.version && data.version !== __pmsDbVersion) {
       __pmsDbVersion = data.version;
       applyServerStatePreservingSession(data.state);
-      __rawRenderAll();
+      renderAll();
     }
   } catch (e) {}
 }, 4000);
