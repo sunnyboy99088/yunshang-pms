@@ -3269,6 +3269,7 @@ function applyReservationPrepaidToCheckIn(room) {
   }
 }
 
+// ==================== 办理入住弹窗 ====================
 function openCheckInModal(roomId, mode = 'offline', presetOrderNo = '') {
   reconcileAllPeripherals();
   state.modalCtx.ciMode = mode;
@@ -3503,75 +3504,6 @@ function submitReservation() {
   closeModal('reserveModal');
   showToast(`${room.id}房已成功为【${guestName}】预订留房（保留至 ${holdUntil}）`, 'success');
   renderAll();
-}
-  
-// ==================== 办理入住弹窗 ====================
-function openCheckInModal(roomId, mode = 'offline', presetOrderNo = '') {
-  reconcileAllPeripherals();
-  state.modalCtx.ciMode = mode;
-  state.modalCtx.ciPresetOrderNo = presetOrderNo;
-  state.ciPeriCategoryFilter = 'ALL';
-
-  const availRooms = state.rooms.filter(r => r.status === 'free' || r.status === 'reserved');
-  if (!availRooms.length) {
-    showToast('当前无空闲或可入住房间', 'warn');
-    return;
-  }
-
-  const roomSelect = document.getElementById('ciRoomId');
-  roomSelect.innerHTML = availRooms.map(r =>
-    `<option value="${r.id}">${r.id}房 · ${r.type} (今日¥${r.todayDayPrice}/天 · ${r.status === 'reserved' ? '已预订' : '空闲'})</option>`
-  ).join('');
-  if (roomId && availRooms.some(r => r.id === roomId)) roomSelect.value = roomId;
-
-  const activeOff = state.offlineChannels.filter(c => c.enabled);
-  document.getElementById('ciOfflineChannel').innerHTML = activeOff.length
-    ? activeOff.map(c => `<option value="${c.name}">${c.name}</option>`).join('')
-    : '<option value="暂无启用线下渠道">暂无启用线下渠道</option>';
-
-  document.getElementById('ciOnlinePlatform').innerHTML = state.otaPlatforms.filter(p => p.enabled).map(p => `<option value="${p.name}">${p.name}</option>`).join('');
- // document.getElementById('ciWaivePeriRent').checked = false;
-
-  renderCiPeripheralPicker();
-
-  document.getElementById('ciDays').value = 1;
-  document.getElementById('ciStayType').value = 'day';
-  document.getElementById('ciDeposit').value = 200;
-  document.getElementById('ciDuplicateWarn').style.display = 'none';
-  document.getElementById('ciSubmitBtn').disabled = false;
-  document.getElementById('policePortalSimPanel').style.display = 'none';
-
-  const curRoom = state.rooms.find(r => r.id === roomSelect.value);
-  if (curRoom && curRoom.status === 'reserved' && curRoom.stay) {
-    document.getElementById('ciGuestName').value = curRoom.stay.guestName;
-    document.getElementById('ciGuestIdCard').value = curRoom.stay.idCard;
-    document.getElementById('ciGuestPhone').value = curRoom.stay.phone;
-    document.getElementById('policeFetchTitle').textContent = `已载入 ${roomSelect.value}房 预订客人：${curRoom.stay.guestName}`;
-    document.getElementById('policeFetchDesc').textContent = '也可点击【重新抓取】从旅馆业登记网页按房号刷新';
-  } else if (state.policeAuto.autoOnOpen) {
-    fetchPoliceGuestByRoom(roomSelect.value, true);
-  } else {
-    document.getElementById('ciGuestName').value = '';
-    document.getElementById('ciGuestIdCard').value = '';
-    document.getElementById('ciGuestPhone').value = '';
-    document.getElementById('policeFetchTitle').textContent = `当前房号 ${roomSelect.value}房（未自动抓取）`;
-    document.getElementById('policeFetchDesc').textContent = '请点击【重新抓取】从旅馆业登记网页按房号提取客人信息';
-  }
-
-  if (presetOrderNo) {
-    const ord = state.onlineOrders.find(o => o.orderNo === presetOrderNo);
-    if (ord) {
-      document.getElementById('ciOnlinePlatform').value = ord.platform;
-      if (!document.getElementById('ciGuestName').value) {
-        document.getElementById('ciGuestName').value = ord.guestName;
-        document.getElementById('ciGuestIdCard').value = ord.idCard;
-        document.getElementById('ciGuestPhone').value = ord.phone;
-      }
-    }
-  }
-
-  switchCheckInPayMode(mode);
-  openModal('checkInModal');
 }
 
 function renderCiPeripheralPicker() {
