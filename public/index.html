@@ -3142,7 +3142,7 @@ function finishCleaning(roomId) {
   }
 }
 
-function cancelReservation(roomId) {
+async function cancelReservation(roomId) {
   const room = state.rooms.find(r => r.id === roomId);
   if (!room || room.status !== 'reserved') return;
   const s = room.stay;
@@ -3177,8 +3177,19 @@ function cancelReservation(roomId) {
 
   room.status = 'free';
   room.stay = null;
-  showToast(`已取消 ${roomId}房 预订，房态恢复为空闲`, 'info');
   renderAll();
+
+  if (typeof pushStateToCloudDb === 'function') {
+    try {
+      await pushStateToCloudDb();
+      showToast(`已取消 ${roomId}房 预订并同步至数据库，房态恢复为空闲`, 'info');
+    } catch (err) {
+      console.error('取消预订同步数据库失败:', err);
+      showToast('页面已取消预订，但同步数据库失败，请稍后重试', 'error');
+    }
+  } else {
+    showToast(`已取消 ${roomId}房 预订，房态恢复为空闲`, 'info');
+  }
 }
 
 // ==================== 酒店预订管理 ====================
