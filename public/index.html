@@ -6148,9 +6148,10 @@ function verifyChineseIdCard18(idCard) {
   const year = parseInt(s.slice(6, 10), 10);
   const month = parseInt(s.slice(10, 12), 10);
   const day = parseInt(s.slice(12, 14), 10);
-  if (year < 1900 || year > 2026 || month < 1 || month > 12 || day < 1 || day > 31) {
-    return { valid: false, reason: `出生日期（${year}-${String(month).padStart(2,'0')}-${String(day).padStart(2,'0')}）不合法` };
-  }
+  const currentYear = new Date().getFullYear();
+if (year < 1900 || year > currentYear || month < 1 || month > 12 || day < 1 || day > 31) {
+  return { valid: false, reason: `出生日期（${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}）不合法` };
+}
   const dt = new Date(year, month - 1, day);
   if (dt.getFullYear() !== year || dt.getMonth() !== month - 1 || dt.getDate() !== day) {
     return { valid: false, reason: `出生日期（${year}-${String(month).padStart(2,'0')}-${String(day).padStart(2,'0')}）无效（如非闰年2月29日）` };
