@@ -5908,7 +5908,7 @@ function openFinishRepairModal(repairId) {
   openModal('finishRepairModal');
 }
 
-function submitFinishRepair() {
+async function submitFinishRepair() {
   if (state.role !== 'admin') return;
   const idx = state.repairItems.findIndex(r => r.id === state.modalCtx.finishRepairId);
   if (idx === -1) return;
@@ -5921,6 +5921,9 @@ function submitFinishRepair() {
 
   const p = state.peripherals.find(x => x.id === rp.periId);
   state.repairItems.splice(idx, 1);
+
+  let toastMsg = '';
+  let toastType = 'success';
 
   if (outcome === 'restored') {
     reconcileAllPeripherals();
@@ -5935,7 +5938,8 @@ function submitFinishRepair() {
         operator: state.currentUserLabel
       });
     }
-    showToast(`【${rp.periName}】${rp.qty} 件返修完成，已恢复可借库存`, 'success');
+    toastMsg = `【${rp.periName}】${rp.qty} 件返修完成，已恢复可借库存`;
+    toastType = 'success';
   } else {
     if (p) {
       p.total = Math.max(0, p.total - rp.qty);
@@ -5950,10 +5954,24 @@ function submitFinishRepair() {
         operator: state.currentUserLabel
       });
     }
-    showToast(`【${rp.periName}】${rp.qty} 件已确认报废核减`, 'warn');
+    toastMsg = `【${rp.periName}】${rp.qty} 件已确认报废核减`;
+    toastType = 'warn';
   }
+
   closeModal('finishRepairModal');
   renderPeripheralsPage();
+
+  if (typeof pushStateToCloudDb === 'function') {
+    try {
+      await pushStateToCloudDb();
+      showToast(toastMsg, toastType);
+    } catch (err) {
+      console.error('同步返修处理结果到云端失败:', err);
+      showToast('已更新页面，但同步数据库失败，请稍后重试', 'error');
+    }
+  } else {
+    showToast(toastMsg, toastType);
+  }
 }
 
 // ==================== 3. 网吧外设租借独立页面 ====================
