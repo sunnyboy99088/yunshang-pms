@@ -1,3 +1,8 @@
+
+
+
+HTML 图标
+index (1)
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -1272,7 +1277,8 @@
           </div>
           <div class="form-group full">
             <label class="form-label">网页登记身份证号</label>
-            <input type="text" id="simWebGuestIdCard" placeholder="18位身份证号">
+            <input type="text" id="simWebGuestIdCard" maxlength="18" placeholder="请输入18位身份证号" oninput="onIdCardInput('simWebGuestIdCard', 'simWebIdVerifyHint', true)">
+            <div id="simWebIdVerifyHint" class="alert-box alert-info" style="margin-top:6px;margin-bottom:0;font-size:12px;">请输入18位身份证号进行核验</div>
           </div>
         </div>
         <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px;">
@@ -1297,7 +1303,8 @@
         </div>
         <div class="form-group">
           <label class="form-label">身份证号码 *</label>
-          <input type="text" id="ciGuestIdCard" placeholder="18位身份证号">
+          <input type="text" id="ciGuestIdCard" maxlength="18" placeholder="请输入18位身份证号" oninput="onIdCardInput('ciGuestIdCard', 'ciIdVerifyHint', true)">
+          <div id="ciIdVerifyHint" class="alert-box alert-info" style="margin-top:6px;margin-bottom:0;font-size:12px;">请输入18位身份证号进行实时核验</div>
         </div>
         <div class="form-group">
           <label class="form-label">电话号码 *</label>
@@ -1586,7 +1593,8 @@
         </div>
         <div class="form-group">
           <label class="form-label">身份证号（可到店补录）</label>
-          <input type="text" id="resGuestIdCard" placeholder="选填，到店办理入住时可自动抓取">
+          <input type="text" id="resGuestIdCard" maxlength="18" placeholder="选填（若填写须为有效18位身份证号）" oninput="onIdCardInput('resGuestIdCard', 'resIdVerifyHint', false)">
+          <div id="resIdVerifyHint" class="alert-box alert-info" style="margin-top:6px;margin-bottom:0;font-size:12px;">选填：填写后将自动核验区划、出生日期与校验码</div>
         </div>
         <div class="form-group">
           <label class="form-label">最晚保留时间</label>
@@ -2824,9 +2832,9 @@ function simulateNewOnlineOrder() {
   const plat = activePlats[Math.floor(Math.random() * activePlats.length)];
   const prefixMap = { '美团': 'MT', '携程': 'XC', '抖音来客': 'DY', '高德酒店': 'GD' };
   const sampleGuests = [
-    { name: '周杰伦', idCard: '530302199910183315', phone: '13887493315' },
-    { name: '林俊杰', idCard: '530321200003274412', phone: '15987434412' },
-    { name: '邓紫棋', idCard: '530102200108162229', phone: '18288282229' }
+    { name: '周杰伦', idCard: '530302199910183314', phone: '13887493315' },
+    { name: '林俊杰', idCard: '53032120000327441X', phone: '15987434412' },
+    { name: '邓紫棋', idCard: '53010220010816222X', phone: '18288282229' }
   ];
   const g = sampleGuests[Math.floor(Math.random() * sampleGuests.length)];
   const orderNo = (prefixMap[plat.name] || 'OTA') + '20261126' + Math.floor(1000 + Math.random() * 9000);
@@ -3216,7 +3224,7 @@ function openReserveModal(presetRoomId = '') {
   document.getElementById('resDays').value = 1;
   document.getElementById('resGuestName').value = '';
   document.getElementById('resGuestPhone').value = '';
-  document.getElementById('resGuestIdCard').value = '';
+  document.getElementById('resGuestIdCard').value = ''; if (typeof onIdCardInput === 'function') onIdCardInput('resGuestIdCard', 'resIdVerifyHint', false);
   document.getElementById('resPrepaidFee').value = 0;
   document.getElementById('resPrepaidDeposit').value = 0;
   document.getElementById('resRemark').value = '';
@@ -3244,7 +3252,7 @@ function applyReservationPrepaidToCheckIn(room) {
     const prepaidDep = Number(s.deposit) || 0;
 
     document.getElementById('ciGuestName').value = s.guestName || '';
-    document.getElementById('ciGuestIdCard').value = s.idCard || '';
+    document.getElementById('ciGuestIdCard').value = s.idCard || ''; if (typeof onIdCardInput === 'function') onIdCardInput('ciGuestIdCard', 'ciIdVerifyHint', true);
     document.getElementById('ciGuestPhone').value = s.phone || '';
     document.getElementById('ciDays').value = Math.max(1, parseInt(s.days, 10) || 1);
     document.getElementById('ciStayType').value = 'day';
@@ -3416,7 +3424,7 @@ function onSelectResOnlineOrder() {
   if (!document.getElementById('resGuestName').value) {
     document.getElementById('resGuestName').value = ord.guestName || '';
     document.getElementById('resGuestPhone').value = ord.phone || '';
-    document.getElementById('resGuestIdCard').value = ord.idCard || '';
+    document.getElementById('resGuestIdCard').value = ord.idCard || ''; if (typeof onIdCardInput === 'function') onIdCardInput('resGuestIdCard', 'resIdVerifyHint', false);
   }
   recalcReserveFee();
 }
@@ -3446,10 +3454,17 @@ function submitReservation() {
 
   const guestName = document.getElementById('resGuestName').value.trim();
   const phone = document.getElementById('resGuestPhone').value.trim();
-  const idCard = document.getElementById('resGuestIdCard').value.trim();
+  const idCard = document.getElementById('resGuestIdCard').value.trim().toUpperCase();
   if (!guestName || !phone) {
     showToast('请填写预订人姓名和联系电话', 'error');
     return;
+  }
+  if (idCard) {
+    const resIdCheck = verifyChineseIdCard18(idCard);
+    if (!resIdCheck.valid) {
+      showToast('预订人身份证号核验未通过：' + resIdCheck.reason, 'error');
+      return;
+    }
   }
 
   const arriveDate = document.getElementById('resArriveDate').value || SYS_TODAY_STR;
@@ -3589,7 +3604,7 @@ function fetchPoliceGuestByRoom(roomId, silent = false) {
 
   if (reg && reg.name) {
     document.getElementById('ciGuestName').value = reg.name;
-    document.getElementById('ciGuestIdCard').value = reg.idCard;
+    document.getElementById('ciGuestIdCard').value = reg.idCard; if (typeof onIdCardInput === 'function') onIdCardInput('ciGuestIdCard', 'ciIdVerifyHint', true);
     document.getElementById('ciGuestPhone').value = reg.phone;
     banner.className = 'alert-box alert-success';
     titleEl.textContent = `已从旅馆业网页抓取【${roomId}房】登记人：${reg.name}`;
@@ -3598,6 +3613,7 @@ function fetchPoliceGuestByRoom(roomId, silent = false) {
   } else {
     document.getElementById('ciGuestName').value = '';
     document.getElementById('ciGuestIdCard').value = '';
+    if (typeof onIdCardInput === 'function') onIdCardInput('ciGuestIdCard', 'ciIdVerifyHint', true);
     document.getElementById('ciGuestPhone').value = '';
     banner.className = 'alert-box alert-warn';
     titleEl.textContent = `旅馆业登记网页暂未查到【${roomId}房】登记记录`;
@@ -3627,9 +3643,14 @@ function saveSimWebRecordAndRefetch() {
   const roomId = document.getElementById('ciRoomId').value;
   const name = document.getElementById('simWebGuestName').value.trim();
   const phone = document.getElementById('simWebGuestPhone').value.trim();
-  const idCard = document.getElementById('simWebGuestIdCard').value.trim();
+  const idCard = document.getElementById('simWebGuestIdCard').value.trim().toUpperCase();
   if (!name || !phone || !idCard) {
     showToast('请完整填写旅馆业网页登记的姓名、电话和身份证号', 'error');
+    return;
+  }
+  const simIdCheck = verifyChineseIdCard18(idCard);
+  if (!simIdCheck.valid) {
+    showToast('网页登记身份证号核验未通过：' + simIdCheck.reason, 'error');
     return;
   }
   state.policeWebRegistry[roomId] = { name, idCard, phone, regTime: SYS_NOW_STR.slice(11) };
@@ -3771,6 +3792,7 @@ function onSelectPlatformOrder() {
     document.getElementById('ciGuestName').value = ord.guestName;
     document.getElementById('ciGuestIdCard').value = ord.idCard;
     document.getElementById('ciGuestPhone').value = ord.phone;
+    if (typeof onIdCardInput === 'function') onIdCardInput('ciGuestIdCard', 'ciIdVerifyHint', true);
   }
 
   const alreadyInRoom = state.rooms.find(r => r.status === 'occupied' && r.stay?.orderNo === ord.orderNo);
@@ -3788,10 +3810,15 @@ async function submitCheckIn() {
   reconcileAllPeripherals();
   const roomId = document.getElementById('ciRoomId').value;
   const guestName = document.getElementById('ciGuestName').value.trim();
-  const idCard = document.getElementById('ciGuestIdCard').value.trim();
+  const idCard = document.getElementById('ciGuestIdCard').value.trim().toUpperCase();
   const phone = document.getElementById('ciGuestPhone').value.trim();
   if (!roomId || !guestName || !idCard || !phone) {
     showToast('请完整填写房间、入住人姓名、身份证号和电话号码', 'error');
+    return;
+  }
+  const ciIdCheck = verifyChineseIdCard18(idCard);
+  if (!ciIdCheck.valid) {
+    showToast('入住人身份证真伪核验未通过：' + ciIdCheck.reason, 'error');
     return;
   }
 
@@ -6141,7 +6168,7 @@ function recalcCafeMultiSummary() {
   }
 }
 
-// 18位中国居民身份证真伪核验（行政区划 + 出生日期与闰年 + GB 11643-1999 校验码）
+// 18位中国居民身份证真伪核验（省级/地市行政区划 + 出生日期与闰年/未来日期 + GB 11643-1999 校验码）
 function verifyChineseIdCard18(idCard) {
   const s = (idCard || '').trim().toUpperCase();
   if (!/^\d{17}[\dX]$/.test(s)) {
@@ -6156,21 +6183,37 @@ function verifyChineseIdCard18(idCard) {
     '61':'陕西','62':'甘肃','63':'青海','64':'宁夏','65':'新疆'
   };
   const areaCode = s.slice(0, 6);
-  const provName = provMap[s.slice(0, 2)];
-  if (!provName || s.slice(2, 6) === '0000') {
-    return { valid: false, reason: `行政区划码（${areaCode}）无效或不存在` };
+  const provCode = s.slice(0, 2);
+  const cityCode = s.slice(2, 4);
+  const countyCode = s.slice(4, 6);
+  const provName = provMap[provCode];
+  if (!provName) {
+    return { valid: false, reason: `省级行政区划码（${provCode}）无效或不存在` };
+  }
+  // 直辖市（11/12/31/50）地市位通常为01/02；其他省份地市位与区县位不能全为00
+  if (['11', '12', '31', '50'].includes(provCode)) {
+    if (!['01', '02'].includes(cityCode) || countyCode === '00') {
+      return { valid: false, reason: `直辖市行政区划码（${areaCode}）不合法` };
+    }
+  } else if (cityCode === '00' || countyCode === '00') {
+    return { valid: false, reason: `行政区划码（${areaCode}）地市或区县位无效` };
   }
 
   const year = parseInt(s.slice(6, 10), 10);
   const month = parseInt(s.slice(10, 12), 10);
   const day = parseInt(s.slice(12, 14), 10);
-  const currentYear = new Date().getFullYear();
-if (year < 1900 || year > currentYear || month < 1 || month > 12 || day < 1 || day > 31) {
-  return { valid: false, reason: `出生日期（${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}）不合法` };
-}
+  const nowDate = new Date();
+  const currentYear = nowDate.getFullYear();
+  if (year < 1900 || year > currentYear || month < 1 || month > 12 || day < 1 || day > 31) {
+    return { valid: false, reason: `出生日期（${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}）不合法` };
+  }
   const dt = new Date(year, month - 1, day);
   if (dt.getFullYear() !== year || dt.getMonth() !== month - 1 || dt.getDate() !== day) {
     return { valid: false, reason: `出生日期（${year}-${String(month).padStart(2,'0')}-${String(day).padStart(2,'0')}）无效（如非闰年2月29日）` };
+  }
+  const todayMidnight = new Date(nowDate.getFullYear(), nowDate.getMonth(), nowDate.getDate());
+  if (dt > todayMidnight) {
+    return { valid: false, reason: `出生日期（${year}-${String(month).padStart(2,'0')}-${String(day).padStart(2,'0')}）晚于当前日期` };
   }
 
   const weights = [7, 9, 10, 5, 8, 4, 2, 1, 6, 3, 7, 9, 10, 5, 8, 4, 2];
@@ -6185,10 +6228,37 @@ if (year < 1900 || year > currentYear || month < 1 || month > 12 || day < 1 || d
   }
 
   const gender = (parseInt(s[16], 10) % 2 === 1) ? '男' : '女';
+  let age = currentYear - year;
+  if (nowDate.getMonth() + 1 < month || (nowDate.getMonth() + 1 === month && nowDate.getDate() < day)) {
+    age--;
+  }
+  const ageText = age >= 0 ? ` · ${age}岁` : '';
   return {
     valid: true,
-    reason: `核验通过：${provName} · ${year}-${String(month).padStart(2,'0')}-${String(day).padStart(2,'0')} · ${gender}`
+    reason: `核验通过：${provName} · ${year}-${String(month).padStart(2,'0')}-${String(day).padStart(2,'0')} · ${gender}${ageText}`
   };
+}
+
+function onIdCardInput(inputId, hintId, required = true) {
+  const inputEl = document.getElementById(inputId);
+  const hint = document.getElementById(hintId);
+  if (!inputEl || !hint) return;
+  const val = inputEl.value.trim();
+  if (!val) {
+    hint.className = 'alert-box alert-info';
+    hint.textContent = required
+      ? '请输入18位身份证号进行核验'
+      : '选填：填写后将自动核验区划、出生日期与校验码';
+    return;
+  }
+  const res = verifyChineseIdCard18(val);
+  if (res.valid) {
+    hint.className = 'alert-box alert-success';
+    hint.textContent = '✓ ' + res.reason;
+  } else {
+    hint.className = 'alert-box alert-danger';
+    hint.textContent = '✕ ' + res.reason;
+  }
 }
 
 function onCafeIdCardInput() {
@@ -7597,3 +7667,4 @@ restoreExistingAuthSession();
 </script>
 </body>
 </html>
+正在分析
