@@ -6754,6 +6754,7 @@ function renderAuditPage() {
               <th>渠道</th>
               <th>业务</th>
               <th>标准/实收</th>
+              <th>预计退房时间</th>
               <th>风控标记</th>
               <th>夜审操作</th>
             </tr>
@@ -6776,6 +6777,7 @@ function renderAuditPage() {
                   <td><span class="badge ch-offline">${l.channel}</span></td>
                   <td>${l.desc}</td>
                   <td>¥${l.stdFee} / <strong style="color:${l.fee < 0 ? '#DC2626' : '#0F172A'}">${l.fee < 0 ? '-¥' + Math.abs(l.fee) : '¥' + l.fee}</strong></td>
+                  <td>${getLedgerExpectedCheckout(l)}</td>
                   <td>${riskBadge}</td>
                   <td style="display:flex;gap:6px;flex-wrap:wrap;">
                     <button class="btn-success btn-sm" onclick="approveAuditLedger('${l.id}')">核准</button>
