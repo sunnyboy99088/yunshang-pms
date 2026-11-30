@@ -3335,8 +3335,13 @@ function onCheckInRoomChange() {
     const daysInp = document.getElementById('ciDays');
     if ((parseInt(daysInp.value, 10) || 1) > maxDays) daysInp.value = maxDays;
   }
-  // [修改] 切换房间时同步刷新预订预收抵扣状态
-  applyReservationPrepaidToCheckIn(room);
+  if (room && room.status === 'reserved' && room.stay) {
+    applyReservationPrepaidToCheckIn(room);
+  } else if (state.policeAuto.autoOnOpen) {
+    fetchPoliceGuestByRoom(roomId, true);
+  } else {
+    applyReservationPrepaidToCheckIn(room);
+  }
   if (state.modalCtx.ciMode === 'offline') recalcCheckInFee();
 }
 
@@ -3623,18 +3628,6 @@ function clearSimWebRecord() {
   const roomId = document.getElementById('ciRoomId').value;
   delete state.policeWebRegistry[roomId];
   fetchPoliceGuestByRoom(roomId, false);
-}
-
-function onCheckInRoomChange() {
-  const roomId = document.getElementById('ciRoomId').value;
-  const room = state.rooms.find(r => r.id === roomId);
-  if (state.policeAuto.autoOnOpen) fetchPoliceGuestByRoom(roomId, true);
-  if (room) {
-    const maxDays = getEffectiveMaxCheckInDays(room);
-    const daysInp = document.getElementById('ciDays');
-    if ((parseInt(daysInp.value, 10) || 1) > maxDays) daysInp.value = maxDays;
-  }
-  if (state.modalCtx.ciMode === 'offline') recalcCheckInFee();
 }
   
 function switchCheckInPayMode(mode) {
