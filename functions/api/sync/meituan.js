@@ -1,8 +1,13 @@
-const ALLOWED_MT_ORIGIN = "https://eb.meituan.com";
+const ALLOWED_MT_ORIGINS = [
+  "https://me.meituan.com",
+  "https://eb.meituan.com"
+];
 
 function corsHeaders(request) {
   const origin = request.headers.get("Origin") || "";
-  const allowOrigin = origin === ALLOWED_MT_ORIGIN ? origin : ALLOWED_MT_ORIGIN;
+  const allowOrigin = ALLOWED_MT_ORIGINS.includes(origin)
+    ? origin
+    : "https://me.meituan.com";
   return {
     "Access-Control-Allow-Origin": allowOrigin,
     "Access-Control-Allow-Methods": "POST, OPTIONS",
