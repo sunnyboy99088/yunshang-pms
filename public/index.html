@@ -1113,6 +1113,7 @@
                   <th>实收/退差金额</th>
                   <th>押金</th>
                   <th>时间</th>
+                  <th>预计退房时间</th>
                   <th>收银员</th>
                 </tr>
               </thead>
@@ -6391,6 +6392,7 @@ function renderHandoverPage() {
       <td><strong style="color:${l.fee < 0 ? '#DC2626' : '#0F172A'}">${l.fee < 0 ? '-¥' + Math.abs(l.fee) : '¥' + l.fee}</strong></td>
       <td>¥${l.deposit || 0}</td>
       <td>${formatFullDateTimeStr(l.date + ' ' + l.time)}</td>
+      <td><strong>${getLedgerExpectedCheckout(l)}</strong></td>
       <td>${l.cashier}</td>
     </tr>
   `).join('') || '<tr><td colspan="9" style="text-align:center;color:#94A3B8;padding:18px;">本班暂无未锁定流水</td></tr>';
@@ -6421,6 +6423,18 @@ function renderHandoverPage() {
   }).join('');
 }
 
+function getLedgerExpectedCheckout(ledgerItem) {
+  if (!ledgerItem) return '—';
+  if (ledgerItem.checkoutTime) {
+    return formatFullDateTimeStr(ledgerItem.checkoutTime);
+  }
+  const room = state.rooms.find(r => r.id === ledgerItem.roomId);
+  if (room && room.stay && room.stay.checkoutTime) {
+    return formatFullDateTimeStr(room.stay.checkoutTime);
+  }
+  return '—';
+}
+  
 function confirmShiftHandover() {
   const { shiftLedgers, offlineNet, onlineTotal, depositNet } = computeCurrentShiftSummary();
   if (!shiftLedgers.length) {
