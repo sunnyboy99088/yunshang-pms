@@ -1061,6 +1061,7 @@
         <button class="btn-secondary btn-sm" onclick="openReserveModal('')">
           + 新增酒店预订
         </button>
+        <button class="btn-secondary btn-sm" onclick="openMeituanSyncModal()">美团订单抓取</button>
       </div>
       <div class="topbar-right">
         <span style="font-size:12px;color:#64748B;">当前时间：<strong id="realtime-clock" style="color:#0F172A;"></strong></span>
@@ -7656,6 +7657,367 @@ setInterval(async () => {
   setInterval(updateClock, 1000);
 })();
 
+<!-- 美团订单抓取与入库弹窗 -->
+<div class="modal-backdrop" id="mtSyncModal">
+  <div class="modal" style="max-width:680px;">
+    <div class="modal-header">
+      <h3>美团订单自动抓取 &amp; 入库</h3>
+      <button class="modal-close" onclick="closeModal('mtSyncModal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:12px;font-size:13px;">
+        <label style="display:flex;align-items:center;gap:6px;">
+          <input type="checkbox" id="mtAutoEnabled"> 每 <input type="number" id="mtIntervalMin" min="1" max="120" value="5" style="width:64px;padding:4px 6px;"> 分钟自动抓取
+        </label>
+        <label style="display:flex;align-items:center;gap:6px;">
+          <input type="checkbox" id="mtSaveLocalTxt" checked> 同步推送到本地 TXT 服务
+        </label>
+      </div>
+
+      <div style="margin-bottom:10px;">
+        <div style="font-size:12px;color:#475569;margin-bottom:4px;">美团订单接口 URL</div>
+        <input type="text" id="mtApiUrlInput" style="width:100%;padding:8px;font-size:12px;">
+      </div>
+
+      <div style="margin-bottom:10px;">
+        <div style="font-size:12px;color:#475569;margin-bottom:4px;">本地 TXT 接收地址</div>
+        <input type="text" id="mtLocalSaveUrlInput" style="width:100%;padding:8px;font-size:12px;">
+      </div>
+
+      <div style="margin-bottom:10px;">
+        <div style="font-size:12px;color:#475569;margin-bottom:4px;">若浏览器跨域拦截直连，可将接口返回的 JSON 粘贴到下方后点击“解析并入库”</div>
+        <textarea id="mtManualJsonInput" rows="4" placeholder='粘贴包含 {"data":{"results":[...]}} 的 JSON...' style="width:100%;padding:8px;font-size:12px;"></textarea>
+      </div>
+
+      <div id="mtSyncStatusBox" style="font-size:12px;color:#334155;background:#F8FAFC;border:1px solid #E2E8F0;padding:8px 10px;border-radius:6px;">
+        状态：就绪
+      </div>
+    </div>
+    <div class="modal-footer" style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">
+      <button class="btn-secondary btn-sm" onclick="parseAndSaveMeituanJson()">解析并入库</button>
+      <button class="btn-secondary btn-sm" onclick="runMeituanOrderSync(true)">立即抓取一次</button>
+      <button class="btn-primary btn-sm" onclick="saveMeituanSyncConfig()">保存设置并应用</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const DEFAULT_MT_API_URL =
+    'https://eb.meituan.com/api/v1/ebooking/orders?partnerId=&poiId=0&startTime=1764518400000&endTime=1796054399999&filter=ALL&invoiceMark=0&offset=0&memberMark=0&limit=10&checkInName=&orderStatus=&hkbMark=0&orderType=4,7&phone=&roomIds=&searchTimeType=2&sortField=2&sortType=2&zlPois=&bizTag=0&yodaReady=h5&csecplatform=4&csecversion=4.3.0&_mtsi_eb_u=21415676&_mtsi_eb_p=4515864&optimus_uuid=4515864&optimus_risk_level=71&optimus_code=10&login_type=unknown';
+  const DEFAULT_LOCAL_SAVE_URL = 'http://127.0.0.1:18999/';
+
+  function ensureMeituanConfig() {
+    if (!state.meituanSync || typeof state.meituanSync !== 'object') {
+      state.meituanSync = {
+        enabled: true,
+        intervalMinutes: 5,
+        saveLocalTxt: true,
+        apiUrl: DEFAULT_MT_API_URL,
+        localSaveUrl: DEFAULT_LOCAL_SAVE_URL,
+        lastSyncAt: '',
+        lastCount: 0,
+        lastError: ''
+      };
+    }
+    if (!Array.isArray(state.onlineOrders)) {
+      state.onlineOrders = [];
+    }
+    return state.meituanSync;
+  }
+
+  function formatDateMMDD(str, ts) {
+    if (str && typeof str === 'string') {
+      const m = str.match(/(\d{4}-)?(\d{2}-\d{2})/);
+      if (m) return m[2];
+    }
+    if (typeof ts === 'number' && ts > 0) {
+      const d = new Date(ts);
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      return `${mm}-${dd}`;
+    }
+    return '';
+  }
+
+  function calcNights(o, dIn, dOut) {
+    const totalRN = o?.partRefundInfo?.totalRoomNightCount;
+    if (typeof totalRN === 'number' && totalRN > 0) return `${totalRN}晚`;
+    const models = Array.isArray(o?.checkInDateModels) ? o.checkInDateModels : [];
+    let nightsCount = 0;
+    for (const m of models) {
+      if (Array.isArray(m?.roomNightsInfo) && m.roomNightsInfo.length > 0) {
+        nightsCount += m.roomNightsInfo.length;
+      }
+    }
+    if (nightsCount > 0) return `${nightsCount}晚`;
+    if (dIn && dOut) {
+      const t1 = new Date(`2026-${dIn}`).getTime();
+      const t2 = new Date(`2026-${dOut}`).getTime();
+      if (!Number.isNaN(t1) && !Number.isNaN(t2) && t2 > t1) {
+        return `${Math.round((t2 - t1) / 86400000)}晚`;
+      }
+    }
+    return '';
+  }
+
+  function formatPriceYuan(fen) {
+    if (typeof fen !== 'number' || Number.isNaN(fen)) return '';
+    return (fen / 100).toFixed(2);
+  }
+
+  function extractOrderFields(o) {
+    const orderId = String(o?.orderId || '').trim();
+    const roomName = String(o?.roomName || '').replace(/\s+/g, ' ').trim();
+    const dIn = formatDateMMDD(o?.checkInDateString, o?.checkInDate);
+    const dOut = formatDateMMDD(o?.checkOutDateString, o?.checkOutDate);
+    const nightsStr = calcNights(o, dIn, dOut);
+    const stayText = [dIn && dOut ? `${dIn} 至 ${dOut}` : (dIn || dOut), nightsStr]
+      .filter(Boolean)
+      .join(' ');
+
+    const fenPrice =
+      typeof o?.floorPrice === 'number'
+        ? o.floorPrice
+        : (typeof o?.realFloorPrice === 'number' ? o.realFloorPrice : o?.price);
+    const priceText = formatPriceYuan(fenPrice);
+
+    const guestNames = [];
+    if (Array.isArray(o?.guests)) {
+      o.guests.forEach((g) => g?.name && guestNames.push(g.name));
+    }
+    if (guestNames.length === 0 && Array.isArray(o?.contacts)) {
+      o.contacts.forEach((c) => c?.name && guestNames.push(c.name));
+    }
+    const customerText = guestNames.join('、') || '-';
+    const statusText = o?.orderDisplayLabel || o?.status || '-';
+
+    const roomCnt = o?.roomCount ? `${o.roomCount}间` : '';
+    const totalRN = o?.partRefundInfo?.totalRoomNightCount;
+    const refundRN = o?.partRefundInfo?.totalRefundRoomRightCount;
+    const nightParts = [];
+    if (roomCnt) nightParts.push(roomCnt);
+    if (typeof totalRN === 'number') nightParts.push(`总间夜:${totalRN}`);
+    if (typeof refundRN === 'number') nightParts.push(`已退间夜:${refundRN}`);
+    const nightDetailText = nightParts.join(' / ') || '-';
+
+    const nightsNum = parseInt(nightsStr, 10) || (typeof totalRN === 'number' && totalRN > 0 ? totalRN : 1);
+    const bottomPriceNum = priceText ? Number(priceText) : 0;
+
+    return {
+      orderId,
+      roomName,
+      stayText,
+      priceText,
+      customerText,
+      statusText,
+      nightDetailText,
+      nightsNum,
+      bottomPriceNum
+    };
+  }
+
+  function buildMeituanTxt(results) {
+    const nowStr = new Date().toLocaleString('zh-CN', { hour12: false });
+    const header = [
+      `更新时间：${nowStr} | 共 ${results.length} 条`,
+      '订单号\t房型\t入住/离店\t价格\t顾客\t状态\t间夜详情'
+    ];
+
+    const rows = results.map((o) => {
+      const f = extractOrderFields(o);
+      return [
+        f.orderId,
+        f.roomName,
+        f.stayText,
+        f.priceText,
+        f.customerText,
+        f.statusText,
+        f.nightDetailText
+      ].join('\t');
+    });
+
+    return [...header, ...rows].join('\r\n');
+  }
+
+  async function saveMeituanOrdersToDbAndTxt(results) {
+    const cfg = ensureMeituanConfig();
+    let addedOrUpdated = 0;
+
+    for (const o of results) {
+      const f = extractOrderFields(o);
+      if (!f.orderId) continue;
+
+      const idx = state.onlineOrders.findIndex(item => String(item.orderNo) === f.orderId);
+      const isCanceled = /取消|CANCELED/i.test(`${f.statusText} ${o?.status || ''}`);
+      const mapped = {
+        orderNo: f.orderId,
+        platform: '美团',
+        guestName: f.customerText,
+        idCard: '',
+        phone: '',
+        roomTypeHint: f.roomName || '美团房型',
+        stayRange: f.stayText,
+        days: f.nightsNum,
+        bottomPrice: f.bottomPriceNum,
+        statusLabel: f.statusText,
+        nightDetail: f.nightDetailText,
+        used: idx >= 0 ? Boolean(state.onlineOrders[idx].used) : isCanceled,
+        usedRoom: idx >= 0 ? (state.onlineOrders[idx].usedRoom || '') : '',
+        rawMeituan: {
+          orderId: f.orderId,
+          roomName: f.roomName,
+          stayText: f.stayText,
+          priceText: f.priceText,
+          customerText: f.customerText,
+          statusText: f.statusText,
+          nightDetailText: f.nightDetailText,
+          syncedAt: new Date().toISOString()
+        }
+      };
+
+      if (idx >= 0) {
+        state.onlineOrders[idx] = Object.assign({}, state.onlineOrders[idx], mapped);
+      } else {
+        state.onlineOrders.unshift(mapped);
+      }
+      addedOrUpdated += 1;
+    }
+
+    cfg.lastSyncAt = new Date().toLocaleString('zh-CN', { hour12: false });
+    cfg.lastCount = results.length;
+    cfg.lastError = '';
+
+    if (typeof updateTopBar === 'function') updateTopBar();
+    if (typeof syncAfterMutation === 'function') {
+      await syncAfterMutation({ awaitCloud: true, rerender: true });
+    } else if (typeof pushStateToCloudDb === 'function') {
+      await pushStateToCloudDb();
+    }
+
+    if (cfg.saveLocalTxt && cfg.localSaveUrl) {
+      try {
+        const txt = buildMeituanTxt(results);
+        await fetch(cfg.localSaveUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+          body: txt
+        });
+      } catch (txtErr) {
+        console.warn('[美团抓取] 本地 TXT 服务未响应（不影响已写入数据库）:', txtErr);
+      }
+    }
+
+    updateMtStatusUI(`已同步 ${addedOrUpdated} 条美团订单至数据库（${cfg.lastSyncAt}）`);
+  }
+
+  function updateMtStatusUI(msg) {
+    const box = document.getElementById('mtSyncStatusBox');
+    if (box) box.textContent = msg;
+  }
+
+  window.openMeituanSyncModal = function () {
+    const cfg = ensureMeituanConfig();
+    document.getElementById('mtAutoEnabled').checked = Boolean(cfg.enabled);
+    document.getElementById('mtIntervalMin').value = cfg.intervalMinutes || 5;
+    document.getElementById('mtSaveLocalTxt').checked = cfg.saveLocalTxt !== false;
+    document.getElementById('mtApiUrlInput').value = cfg.apiUrl || DEFAULT_MT_API_URL;
+    document.getElementById('mtLocalSaveUrlInput').value = cfg.localSaveUrl || DEFAULT_LOCAL_SAVE_URL;
+    updateMtStatusUI(
+      cfg.lastSyncAt
+        ? `上次同步：${cfg.lastSyncAt}（${cfg.lastCount || 0} 条）${cfg.lastError ? ' | 错误：' + cfg.lastError : ''}`
+        : '状态：尚未执行抓取'
+    );
+    openModal('mtSyncModal');
+  };
+
+  window.saveMeituanSyncConfig = function () {
+    const cfg = ensureMeituanConfig();
+    cfg.enabled = document.getElementById('mtAutoEnabled').checked;
+    cfg.intervalMinutes = Math.max(1, Number(document.getElementById('mtIntervalMin').value) || 5);
+    cfg.saveLocalTxt = document.getElementById('mtSaveLocalTxt').checked;
+    cfg.apiUrl = (document.getElementById('mtApiUrlInput').value || '').trim() || DEFAULT_MT_API_URL;
+    cfg.localSaveUrl = (document.getElementById('mtLocalSaveUrlInput').value || '').trim() || DEFAULT_LOCAL_SAVE_URL;
+    restartMeituanTimer();
+    if (typeof syncAfterMutation === 'function') {
+      syncAfterMutation({ awaitCloud: false, rerender: false });
+    }
+    showToast('美团自动抓取设置已保存', 'success');
+    closeModal('mtSyncModal');
+  };
+
+  window.parseAndSaveMeituanJson = async function () {
+    const raw = (document.getElementById('mtManualJsonInput')?.value || '').trim();
+    if (!raw) {
+      showToast('请先粘贴美团接口返回的 JSON 数据', 'warn');
+      return;
+    }
+    try {
+      const parsed = JSON.parse(raw);
+      const results = Array.isArray(parsed?.data?.results)
+        ? parsed.data.results
+        : (Array.isArray(parsed?.results) ? parsed.results : (Array.isArray(parsed) ? parsed : null));
+      if (!results) {
+        showToast('未在 JSON 中找到 data.results 数组', 'error');
+        return;
+      }
+      await saveMeituanOrdersToDbAndTxt(results);
+      showToast(`已导入 ${results.length} 条美团订单并保存到数据库`, 'success');
+    } catch (e) {
+      showToast('JSON 格式解析失败：' + e.message, 'error');
+    }
+  };
+
+  window.runMeituanOrderSync = async function (showTip = false) {
+    const cfg = ensureMeituanConfig();
+    try {
+      const resp = await fetch(cfg.apiUrl, {
+        method: 'GET',
+        credentials: 'include',
+        headers: {
+          'Accept': 'application/json',
+          'X-Requested-With': 'XMLHttpRequest'
+        }
+      });
+      const json = await resp.json();
+      const results = json?.data?.results;
+      if (!Array.isArray(results)) {
+        cfg.lastError = '未拿到 results 数组（可能需登录美团或跨域拦截）';
+        updateMtStatusUI('状态：' + cfg.lastError);
+        if (showTip) showToast(cfg.lastError, 'warn');
+        return;
+      }
+      await saveMeituanOrdersToDbAndTxt(results);
+      if (showTip) showToast(`已抓取并保存 ${results.length} 条美团订单`, 'success');
+    } catch (err) {
+      cfg.lastError = err?.message || '请求失败';
+      updateMtStatusUI('状态：抓取失败（' + cfg.lastError + '），可改用下方粘贴 JSON 入库');
+      if (showTip) showToast('直连美团接口失败，可在弹窗中粘贴 JSON 入库', 'warn');
+    }
+  };
+
+  function restartMeituanTimer() {
+    if (window.__mtFixedTxtTimer) {
+      clearInterval(window.__mtFixedTxtTimer);
+      window.__mtFixedTxtTimer = null;
+    }
+    const cfg = ensureMeituanConfig();
+    if (!cfg.enabled) return;
+    const ms = (Number(cfg.intervalMinutes) || 5) * 60 * 1000;
+    window.__mtFixedTxtTimer = setInterval(() => {
+      if (state.isLoggedIn) {
+        window.runMeituanOrderSync(false);
+      }
+    }, ms);
+  }
+
+  setTimeout(() => {
+    restartMeituanTimer();
+  }, 1500);
+})();
+</script>
+
+  
 syncStatDateDefaultsToToday(true);
 restoreExistingAuthSession();
 
