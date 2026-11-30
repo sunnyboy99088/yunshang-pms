@@ -1143,11 +1143,11 @@
             </div>
             <div class="form-group" id="statDateWrap">
               <label class="form-label">选择日期</label>
-              <input type="date" id="statDateInput" value="2026-11-26" onchange="renderStatsPage()">
+              <input type="date" id="statDateInput" onchange="renderStatsPage()">
             </div>
             <div class="form-group" id="statMonthWrap" style="display:none;">
               <label class="form-label">选择月份</label>
-              <input type="month" id="statMonthInput" value="2026-11" onchange="renderStatsPage()">
+              <input type="month" id="statMonthInput" onchange="renderStatsPage()">
             </div>
             <div class="form-group" id="statShiftWrap" style="display:none;">
               <label class="form-label">选择班次</label>
@@ -2063,9 +2063,16 @@ Object.defineProperty(window, 'SYS_NOW_MS', {
   configurable: true
 });
 
-const SYS_TODAY_STR = SYS_NOW_STR.slice(0, 10);
-
-const SYS_NOW_MS = Date.now();
+function syncStatDateDefaultsToToday(force = false) {
+  const dateEl = document.getElementById('statDateInput');
+  const monthEl = document.getElementById('statMonthInput');
+  if (dateEl && (force || !dateEl.value)) {
+    dateEl.value = SYS_TODAY_STR;
+  }
+  if (monthEl && (force || !monthEl.value)) {
+    monthEl.value = SYS_TODAY_STR.slice(0, 7);
+  }
+}
 
 // 4:3 默认外设插画 SVG 生成器
 function getBuiltInPeriSvg(category = '鼠标', large = false) {
@@ -6555,6 +6562,7 @@ function submitRejectHandover() {
 
 // ==================== 5. 账目查询统计 ====================
 function renderStatsPage() {
+  syncStatDateDefaultsToToday(false);
   const dim = document.getElementById('statDimension').value;
   document.getElementById('statDateWrap').style.display = dim === 'day' ? 'flex' : 'none';
   document.getElementById('statMonthWrap').style.display = dim === 'month' ? 'flex' : 'none';
@@ -7608,6 +7616,7 @@ setInterval(async () => {
   setInterval(updateClock, 1000);
 })();
 
+syncStatDateDefaultsToToday(true);
 restoreExistingAuthSession();
 
 </script>
