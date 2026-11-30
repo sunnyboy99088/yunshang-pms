@@ -3,6 +3,10 @@ import { onRequestGet as meGet } from "../functions/api/auth/me.js";
 import { onRequestPost as logoutPost } from "../functions/api/auth/logout.js";
 import { onRequestGet as usersGet, onRequestPost as usersPost } from "../functions/api/users.js";
 import { onRequestGet as bootstrapGet, onRequestPost as bootstrapPost } from "../functions/api/bootstrap.js";
+import {
+  onRequestOptions as meituanOptions,
+  onRequestPost as meituanPost
+} from "../functions/api/sync/meituan.js";
 
 function methodNotAllowed() {
   return new Response(JSON.stringify({ ok: false, error: "不支持的请求方法" }), {
@@ -38,6 +42,12 @@ async function dispatchApi(pathname, context) {
   if (pathname === "/api/bootstrap") {
     if (method === "GET") return await bootstrapGet(context);
     if (method === "POST") return await bootstrapPost(context);
+    return methodNotAllowed();
+  }
+
+  if (pathname === "/api/sync/meituan") {
+    if (method === "OPTIONS") return await meituanOptions(context);
+    if (method === "POST") return await meituanPost(context);
     return methodNotAllowed();
   }
 
