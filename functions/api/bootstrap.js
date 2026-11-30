@@ -405,9 +405,10 @@ export async function onRequestPost(context) {
     (st.ledger || []).forEach(l => {
       statements.push(
         db.prepare(`INSERT INTO ledger_records (
-          id, biz_date, biz_time, shift, room_id, guest_name, pay_mode, channel, biz_type, description, std_fee, fee, deposit, cashier, audit_status, locked, shift_transfer
-        ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17)`)
-          .bind(l.id, l.date, l.time, l.shift, l.roomId, l.guestName, l.payMode, l.channel, l.bizType, l.desc, l.stdFee || 0, l.fee || 0, l.deposit || 0, l.cashier, l.auditStatus || "pending", l.locked ? 1 : 0, l.shiftTransfer || "")
+          id, biz_date, biz_time, shift, room_id, guest_name, id_card, pay_mode, channel, biz_type, description, std_fee, fee, deposit, cashier, audit_status, locked, shift_transfer
+        ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18)`)
+          .bind(l.id ?? "", l.date ?? "", l.time ?? "", l.shift ?? "", l.roomId ?? "", l.guestName ?? "", l.payMode ?? "", l.channel ?? "", l.bizType ?? "", l.desc ?? "", Number(l.stdFee) || 0, Number(l.fee) || 0, Number(l.deposit) || 0, l.cashier ?? "", l.auditStatus || "pending", l.locked ? 1 : 0, l.shiftTransfer || ""  
+          )
       );
     });
 
