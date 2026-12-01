@@ -1,240 +1,207 @@
-const ALLOWED_MT_ORIGINS = [
-  "https://me.meituan.com",
-  "https://eb.meituan.com"
-];
+/**
+ * meituan.js · 美团酒店订单标准化与办理入住写入模块（完整版）
+ * 逻辑说明：
+ * 1. booked_rooms：记录美团平台取到的原始间数（默认 1），一直保持不变
+ * 2. booked_rooms_2：已办理入住的间数，默认 0，每次确认办理入住后 +1，直到 booked_rooms_2 === booked_rooms
+ * 3. status：0 = 已入住或已过离店日期，1 = 订单取消（后期新增状态可在 ORDER_STATUS_LABELS 中扩展）
+ */
+(function (global) {
+  const DEFAULT_BOOKED_ROOMS = 1;
+  const DEFAULT_BOOKED_ROOMS_2 = 0;
 
-function corsHeaders(request) {
-  const origin = request.headers.get("Origin") || "";
-  const allowOrigin = ALLOWED_MT_ORIGINS.includes(origin)
-    ? origin
-    : "https://me.meituan.com";
-  return {
-    "Access-Control-Allow-Origin": allowOrigin,
-    "Access-Control-Allow-Methods": "POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type, X-Meituan-Sync-Key",
-    "Access-Control-Max-Age": "86400",
-    "Vary": "Origin"
+  // 状态码配置表（后期测试出新状态码，直接在这里加一行即可）
+  const ORDER_STATUS_LABELS = {
+    0: '已入住/已过离店',
+    1: '订单取消'
   };
-}
 
-function respJson(request, data, status = 200) {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: {
-      ...corsHeaders(request),
-      "Content-Type": "application/json; charset=utf-8"
+  function normalizeText(val) {
+    return val === undefined || val === null ? '' : String(val).trim();
+  }
+
+  function normalizeIdCard(val) {
+    return normalizeText(val).toUpperCase();
+  }
+
+  function normalizePositiveInt(val, fallback) {
+    const num = parseInt(val, 10);
+    return Number.isFinite(num) && num >= 0 ? num : fallback;
+  }
+
+  /**
+   * 解析订单状态（兼容后期新增状态码）
+   */
+  function parseOrderStatus(rawStatus) {
+    const code = Number(rawStatus);
+    if (Number.isInteger(code) && Object.prototype.hasOwnProperty.call(ORDER_STATUS_LABELS, code)) {
+      return { code, label: ORDER_STATUS_LABELS[code], isUnknown: false };
     }
-  });
-}
-
-function formatDateMMDD(str, ts) {
-  if (str && typeof str === "string") {
-    const m = str.match(/(\d{4}-)?(\d{2}-\d{2})/);
-    if (m) return m[2];
-  }
-  if (typeof ts === "number" && ts > 0) {
-    const d = new Date(ts);
-    const mm = String(d.getMonth() + 1).padStart(2, "0");
-    const dd = String(d.getDate()).padStart(2, "0");
-    return `${mm}-${dd}`;
-  }
-  return "";
-}
-
-function calcNights(o, dIn, dOut) {
-  const totalRN = o?.partRefundInfo?.totalRoomNightCount;
-  if (typeof totalRN === "number" && totalRN > 0) return totalRN;
-
-  const models = Array.isArray(o?.checkInDateModels) ? o.checkInDateModels : [];
-  let nightsCount = 0;
-  for (const m of models) {
-    if (Array.isArray(m?.roomNightsInfo) && m.roomNightsInfo.length > 0) {
-      nightsCount += m.roomNightsInfo.length;
-    }
-  }
-  if (nightsCount > 0) return nightsCount;
-
-  if (dIn && dOut) {
-    const t1 = new Date(`2026-${dIn}`).getTime();
-    const t2 = new Date(`2026-${dOut}`).getTime();
-    if (!Number.isNaN(t1) && !Number.isNaN(t2) && t2 > t1) {
-      return Math.max(1, Math.round((t2 - t1) / 86400000));
-    }
-  }
-  return 1;
-}
-
-function formatPriceYuanNum(fen) {
-  if (typeof fen !== "number" || Number.isNaN(fen)) return 0;
-  return Number((fen / 100).toFixed(2));
-}
-
-function mapMeituanOrder(o) {
-  const orderNo = String(o?.orderId || "").trim();
-  const roomName = String(o?.roomName || "").replace(/\s+/g, " ").trim();
-
-  const dIn = formatDateMMDD(o?.checkInDateString, o?.checkInDate);
-  const dOut = formatDateMMDD(o?.checkOutDateString, o?.checkOutDate);
-  const days = calcNights(o, dIn, dOut);
-  const stayRange = [dIn && dOut ? `${dIn} 至 ${dOut}` : (dIn || dOut), `${days}晚`]
-    .filter(Boolean)
-    .join(" ");
-
-  const fenPrice =
-    typeof o?.floorPrice === "number"
-      ? o.floorPrice
-      : (typeof o?.realFloorPrice === "number" ? o.realFloorPrice : o?.price);
-  const bottomPrice = formatPriceYuanNum(fenPrice);
-
-  const guestNames = [];
-  if (Array.isArray(o?.guests)) {
-    o.guests.forEach((g) => g?.name && guestNames.push(g.name));
-  }
-  if (guestNames.length === 0 && Array.isArray(o?.contacts)) {
-    o.contacts.forEach((c) => c?.name && guestNames.push(c.name));
-  }
-  const guestName = guestNames.join("、") || "-";
-
-  const statusText = String(o?.orderDisplayLabel || o?.status || "-").trim();
-  const roomCnt = o?.roomCount ? `${o.roomCount}间` : "";
-  const totalRN = o?.partRefundInfo?.totalRoomNightCount;
-  const refundRN = o?.partRefundInfo?.totalRefundRoomRightCount;
-  const nightParts = [];
-  if (roomCnt) nightParts.push(roomCnt);
-  if (typeof totalRN === "number") nightParts.push(`总间夜:${totalRN}`);
-  if (typeof refundRN === "number") nightParts.push(`已退间夜:${refundRN}`);
-  const nightDetail = nightParts.join(" / ") || "-";
-
-  // room_type_hint 尽量保留房型、入住/离店、状态、间夜详情，方便前端直接展示
-  const summaryParts = [];
-  if (roomName) summaryParts.push(roomName);
-  if (stayRange) summaryParts.push(stayRange);
-  if (statusText && statusText !== "-") summaryParts.push(`[${statusText}]`);
-  if (nightDetail && nightDetail !== "-") summaryParts.push(`(${nightDetail})`);
-  const roomTypeHint = summaryParts.join(" ") || "美团房型";
-
-  const isCanceled = /取消|CANCELED/i.test(`${statusText} ${o?.status || ""}`);
-
-  return {
-    orderNo,
-    platform: "美团",
-    guestName,
-    roomTypeHint,
-    days,
-    bottomPrice,
-    isCanceled
-  };
-}
-
-export async function onRequestOptions(context) {
-  return new Response(null, { status: 204, headers: corsHeaders(context.request) });
-}
-
-export async function onRequestPost(context) {
-  const { request, env } = context;
-
-  const expectedKey = env.MEITUAN_SYNC_KEY;
-  const providedKey = request.headers.get("X-Meituan-Sync-Key") || "";
-  if (!expectedKey || providedKey !== expectedKey) {
-    return respJson(request, { ok: false, error: "同步密钥无效或未配置" }, 401);
+    return {
+      code: Number.isNaN(code) ? rawStatus : code,
+      label: `未知状态(${rawStatus ?? '空'})`,
+      isUnknown: true
+    };
   }
 
-  const db = env.DB;
-  if (!db) {
-    return respJson(request, { ok: false, error: "未绑定 D1 数据库 DB" }, 500);
+  /**
+   * 解析 used_room 字符串，例如 "101/102(103)" -> 2 间
+   */
+  function parseUsedRooms(usedRoomStr) {
+    if (!usedRoomStr) return { rooms: [], checkedInCount: 0 };
+    const cleaned = String(usedRoomStr)
+      .replace(/\([^)]*\)/g, '')
+      .replace(/（[^）]*）/g, '')
+      .trim();
+    if (!cleaned) return { rooms: [], checkedInCount: 0 };
+    const rooms = [...new Set(cleaned.split('/').map(s => s.trim()).filter(Boolean))];
+    return { rooms, checkedInCount: rooms.length };
   }
 
-  let body;
-  try {
-    body = await request.json();
-  } catch (err) {
-    return respJson(request, { ok: false, error: "请求体不是合法 JSON" }, 400);
-  }
-
-  const results = Array.isArray(body?.results)
-    ? body.results
-    : (Array.isArray(body?.data?.results) ? body.data.results : null);
-
-  if (!results) {
-    return respJson(request, { ok: false, error: "缺少 results 数组" }, 400);
-  }
-
-  try {
-    const nowIso = new Date().toISOString();
-    const newVersion = String(Date.now());
-    const statements = [];
-    let syncedCount = 0;
-
-    for (const rawOrder of results) {
-      const item = mapMeituanOrder(rawOrder);
-      if (!item.orderNo) continue;
-
-      const existing = await db
-        .prepare("SELECT order_no, id_card, phone, used, used_room, created_at FROM online_orders WHERE order_no = ?1")
-        .bind(item.orderNo)
-        .first();
-
-      if (existing) {
-        const nextUsed = existing.used ? 1 : ((!existing.used_room && item.isCanceled) ? 1 : 0);
-        statements.push(
-          db.prepare(`
-            UPDATE online_orders
-            SET platform = ?1,
-                guest_name = ?2,
-                room_type_hint = ?3,
-                days = ?4,
-                bottom_price = ?5,
-                used = ?6
-            WHERE order_no = ?7
-          `).bind(
-            item.platform,
-            item.guestName,
-            item.roomTypeHint,
-            item.days,
-            item.bottomPrice,
-            nextUsed,
-            item.orderNo
-          )
-        );
-      } else {
-        statements.push(
-          db.prepare(`
-            INSERT INTO online_orders (
-              order_no, platform, guest_name, id_card, phone, room_type_hint, days, bottom_price, used, used_room, created_at
-            ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)
-          `).bind(
-            item.orderNo,
-            item.platform,
-            item.guestName,
-            "",
-            "",
-            item.roomTypeHint,
-            item.days,
-            item.bottomPrice,
-            item.isCanceled ? 1 : 0,
-            "",
-            nowIso
-          )
-        );
-      }
-      syncedCount += 1;
-    }
-
-    statements.push(
-      db.prepare("INSERT OR REPLACE INTO system_config (cfg_key, cfg_value, updated_at) VALUES (?1, ?2, ?3)")
-        .bind("syncVersion", JSON.stringify(newVersion), nowIso)
+  /**
+   * 标准化美团订单字段
+   */
+  function normalizeMeituanOrder(raw = {}) {
+    const guestName = normalizeText(
+      raw.guest_name ?? raw.guestName ?? raw.bookerName ?? raw.contactName ?? ''
+    );
+    const idCard = normalizeIdCard(
+      raw.id_card ?? raw.idCard ?? raw.certNo ?? raw.identityCard ?? ''
+    );
+    const phone = normalizeText(
+      raw.phone ?? raw.guest_phone ?? raw.guestPhone ?? raw.mobile ?? ''
     );
 
-    if (statements.length > 0) {
-      await db.batch(statements);
+    // 平台取到的预订间数（默认 1，一直不变）
+    const bookedRooms = Math.max(
+      1,
+      normalizePositiveInt(
+        raw.booked_rooms ?? raw.bookedRooms ?? raw.roomCount ?? raw.rooms,
+        DEFAULT_BOOKED_ROOMS
+      )
+    );
+
+    // 预订间数2（已办理入住间数，默认 0）
+    const bookedRooms2 = normalizePositiveInt(
+      raw.booked_rooms_2 ?? raw.bookedRooms2,
+      DEFAULT_BOOKED_ROOMS_2
+    );
+
+    const days = Math.max(1, parseInt(raw.days ?? raw.nights ?? 1, 10) || 1);
+    const bottomPrice = Number(raw.bottom_price ?? raw.bottomPrice ?? raw.settleAmount ?? raw.amount ?? 0) || 0;
+    const statusCode = raw.status !== undefined && raw.status !== null && raw.status !== '' ? Number(raw.status) : 0;
+    const usedRoom = normalizeText(raw.used_room ?? raw.usedRoom ?? '');
+
+    return {
+      orderNo: normalizeText(raw.order_no ?? raw.orderNo ?? raw.orderId ?? ''),
+      order_no: normalizeText(raw.order_no ?? raw.orderNo ?? raw.orderId ?? ''),
+      platform: '美团',
+      status: statusCode,
+      statusLabel: parseOrderStatus(statusCode).label,
+      guestName,
+      guest_name: guestName,
+      idCard,
+      id_card: idCard,
+      phone,
+      guest_phone: phone,
+      bookedRooms,
+      booked_rooms: bookedRooms,
+      bookedRooms2,
+      booked_rooms_2: bookedRooms2,
+      days,
+      bottomPrice,
+      bottom_price: bottomPrice,
+      roomTypeHint: normalizeText(raw.roomTypeHint ?? raw.room_type ?? ''),
+      usedRoom,
+      used_room: usedRoom,
+      used: bookedRooms2 >= bookedRooms || Boolean(raw.used)
+    };
+  }
+
+  /**
+   * 拉取美团订单列表（从真实接口或数据库读取，无硬编码测试数据）
+   */
+  async function fetchMeituanOrders(fetcher) {
+    if (typeof fetcher !== 'function') {
+      return [];
+    }
+    const list = await fetcher();
+    return Array.isArray(list) ? list.map(normalizeMeituanOrder) : [];
+  }
+
+  /**
+   * 美团线上订单办理入住：
+   * 1. 入住前检查 booked_rooms_2 和 used_room 是否已经达到 booked_rooms
+   * 2. 写入 guest_name、id_card、phone
+   * 3. booked_rooms 保持不变，booked_rooms_2 执行 +1
+   */
+  async function checkInMeituanOrder(params = {}, apiPost = null) {
+    const orderNo = normalizeText(params.order_no ?? params.orderNo);
+    const roomId = normalizeText(params.room_id ?? params.roomId);
+    const guestName = normalizeText(params.guest_name ?? params.guestName);
+    const idCard = normalizeIdCard(params.id_card ?? params.idCard);
+    const phone = normalizeText(params.phone ?? params.guest_phone ?? params.guestPhone);
+
+    const bookedRooms = Math.max(
+      1,
+      normalizePositiveInt(params.booked_rooms ?? params.bookedRooms, DEFAULT_BOOKED_ROOMS)
+    );
+    const prevBookedRooms2 = normalizePositiveInt(
+      params.booked_rooms_2 ?? params.bookedRooms2,
+      DEFAULT_BOOKED_ROOMS_2
+    );
+    const prevUsedRoom = normalizeText(params.used_room ?? params.usedRoom ?? '');
+    const { rooms: usedRoomList, checkedInCount } = parseUsedRooms(prevUsedRoom);
+
+    if (!guestName || !idCard || !phone) {
+      throw new Error('美团订单办理入住失败：guest_name、id_card、phone 必须完整');
     }
 
-    return respJson(request, {
-      ok: true,
-      syncedCount,
-      version: newVersion
-    });
-  } catch (err) {
-    return respJson(request, { ok: false, error: err.message }, 500);
+    if (prevBookedRooms2 >= bookedRooms || checkedInCount >= bookedRooms) {
+      throw new Error(`美团订单 ${orderNo} 已达到最大预订间数（${bookedRooms} 间），禁止重复办理入住`);
+    }
+
+    const nextBookedRooms2 = prevBookedRooms2 + 1;
+    if (roomId && !usedRoomList.includes(roomId)) {
+      usedRoomList.push(roomId);
+    }
+    const nextUsedRoom = usedRoomList.join('/');
+    const isAllCompleted = nextBookedRooms2 >= bookedRooms;
+
+    const payload = {
+      order_no: orderNo,
+      platform: '美团',
+      room_id: roomId,
+      guest_name: guestName,
+      id_card: idCard,
+      phone: phone,
+      booked_rooms: bookedRooms,         // 保持平台原值不变
+      booked_rooms_2: nextBookedRooms2,  // 每次办理入住 +1
+      used_room: nextUsedRoom,
+      used: isAllCompleted ? 1 : 0,
+      checkin_time: params.checkin_time || new Date().toISOString().slice(0, 19).replace('T', ' '),
+      checkout_time: params.checkout_time || ''
+    };
+
+    if (typeof apiPost === 'function') {
+      await apiPost('/api/online-orders/checkin', payload);
+    }
+
+    return payload;
   }
-}
+
+  const MeituanModule = {
+    DEFAULT_BOOKED_ROOMS,
+    DEFAULT_BOOKED_ROOMS_2,
+    ORDER_STATUS_LABELS,
+    parseOrderStatus,
+    parseUsedRooms,
+    normalizeMeituanOrder,
+    fetchMeituanOrders,
+    checkInMeituanOrder
+  };
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = MeituanModule;
+  }
+  global.MeituanModule = MeituanModule;
+})(typeof window !== 'undefined' ? window : globalThis);
