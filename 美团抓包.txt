@@ -5,7 +5,7 @@
 
   const INTERVAL_MS = 3 * 60 * 1000; // 每 3 分钟自动同步一次
   const TARGET_URL = "https://yunshang-pms.pages.dev/api/sync/meituan";
-  const SYNC_KEY = "YunShangMt2026Key"; // 改为与 Cloudflare Pages 环境变量一致的纯英文/数字密钥
+  const SYNC_KEY = "123456"; // 改为与 Cloudflare Pages 环境变量一致的纯英文/数字密钥
   const PAGE_LIMIT = 50;
 
   let lastOrderSignature = "";
