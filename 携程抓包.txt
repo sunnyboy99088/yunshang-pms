@@ -3,7 +3,7 @@
     clearInterval(window.__ctDirectDbTimer);
   }
 
-  const INTERVAL_MS = 5 * 60 * 1000; // 每 5 分钟检查一次
+  const INTERVAL_MS = 3 * 60 * 1000; // 每 5 分钟检查一次
   const TARGET_URL = "https://yunshang-pms.pages.dev/api/sync/ctrip";
   const SYNC_KEY = "123456";
 
@@ -18,8 +18,8 @@
 
   function buildCtripPayload() {
     const now = new Date();
-    const startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 7);
-    const endDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 30);
+    const startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 10);
+    const endDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 365);
 
     const fmt = (d) => {
       const y = d.getFullYear();
