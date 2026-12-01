@@ -52,12 +52,12 @@ export async function onRequestGet(context) {
     ]);
 
     const cfgMap = {};
-    (cfgRes.results || []).forEach(r => {
+    (cfgRes.results || []).forEach((r) => {
       cfgMap[r.cfg_key] = safeParseJson(r.cfg_value, r.cfg_value);
     });
 
     const policeWebRegistry = {};
-    (policeRes.results || []).forEach(r => {
+    (policeRes.results || []).forEach((r) => {
       policeWebRegistry[r.room_id] = {
         name: r.guest_name,
         idCard: r.id_card,
@@ -66,7 +66,7 @@ export async function onRequestGet(context) {
       };
     });
 
-    const rooms = (roomsRes.results || []).map(r => ({
+    const rooms = (roomsRes.results || []).map((r) => ({
       id: r.id,
       type: r.type,
       todayDayPrice: r.today_day_price,
@@ -85,7 +85,7 @@ export async function onRequestGet(context) {
       stay: safeParseJson(r.stay_json, null)
     }));
 
-    const peripherals = (perisRes.results || []).map(p => ({
+    const peripherals = (perisRes.results || []).map((p) => ({
       id: p.id,
       name: p.name,
       category: p.category,
@@ -100,7 +100,7 @@ export async function onRequestGet(context) {
 
     const damageList = [];
     const repairItems = [];
-    (incRes.results || []).forEach(inc => {
+    (incRes.results || []).forEach((inc) => {
       if (inc.incident_type === "damage") {
         const faultText = inc.fault || "";
         damageList.push({
@@ -134,7 +134,7 @@ export async function onRequestGet(context) {
 
     const peripheralBorrowLogs = [];
     const peripheralStockLogs = [];
-    (logsRes.results || []).forEach(lg => {
+    (logsRes.results || []).forEach((lg) => {
       if (lg.log_type === "borrow") {
         peripheralBorrowLogs.push({
           id: lg.id,
@@ -167,16 +167,16 @@ export async function onRequestGet(context) {
       policeAuto: cfgMap.policeAuto || undefined,
       policeWebRegistry,
       offlineChannels: (chRes.results || [])
-        .filter(c => c.channel_type === "offline")
-        .map(c => ({ id: c.id, name: c.name, enabled: Boolean(c.enabled) })),
+        .filter((c) => c.channel_type === "offline")
+        .map((c) => ({ id: c.id, name: c.name, enabled: Boolean(c.enabled) })),
       otaPlatforms: (chRes.results || [])
-        .filter(c => c.channel_type === "online")
-        .map(c => ({ id: c.id, name: c.name, enabled: Boolean(c.enabled) })),
-      peripheralCategories: (catsRes.results || []).map(c => c.name),
+        .filter((c) => c.channel_type === "online")
+        .map((c) => ({ id: c.id, name: c.name, enabled: Boolean(c.enabled) })),
+      peripheralCategories: (catsRes.results || []).map((c) => c.name),
       peripherals,
       damageList,
       repairItems,
-      cafeRentals: (cafeRes.results || []).map(cf => ({
+      cafeRentals: (cafeRes.results || []).map((cf) => ({
         id: cf.id,
         guestName: cf.guest_name,
         idCard: cf.id_card,
@@ -193,26 +193,41 @@ export async function onRequestGet(context) {
       })),
       peripheralBorrowLogs,
       peripheralStockLogs,
-      onlineOrders: (ordersRes.results || []).map(o => ({
-        orderNo: o.order_no,
-        platform: o.platform,
-        guestName: o.guest_name,
-        idCard: o.id_card,
-        phone: o.phone,
-        roomTypeHint: o.room_type_hint,
-        days: o.days,
-        bottomPrice: o.bottom_price,
-        used: Boolean(o.used),
-        usedRoom: o.used_room || ""
-      })),
+      onlineOrders: (ordersRes.results || []).map((o) => {
+        const bookedRooms = Math.max(1, Number(o.booked_rooms ?? 1));
+        const bookedRooms2 = Math.max(0, Number(o.booked_rooms_2 ?? 0));
+        return {
+          orderNo: o.order_no,
+          platform: o.platform,
+          status: Number(o.status ?? 0),
+          guestName: o.guest_name,
+          idCard: o.id_card,
+          phone: o.phone,
+          roomTypeHint: o.room_type_hint,
+          days: o.days,
+          bottomPrice: o.bottom_price,
+          used: Boolean(o.used),
+          usedRoom: o.used_room || "",
+          reservedRoom: o.reserved_room || "",
+          bookedRooms,
+          bookedRooms2,
+          booked_rooms: bookedRooms,
+          booked_rooms_2: bookedRooms2,
+          platformStayRange: o.platform_stay_range || "",
+          actualStayRange: o.actual_stay_range || "",
+          createdAt: o.created_at || "",
+          updatedAt: o.updated_at || ""
+        };
+      }),
       rooms,
-      ledger: (ledgerRes.results || []).map(l => ({
+      ledger: (ledgerRes.results || []).map((l) => ({
         id: l.id,
         date: l.biz_date,
         time: l.biz_time,
         shift: l.shift,
         roomId: l.room_id,
         guestName: l.guest_name,
+        idCard: l.id_card || "",
         payMode: l.pay_mode,
         channel: l.channel,
         bizType: l.biz_type,
@@ -225,7 +240,7 @@ export async function onRequestGet(context) {
         locked: Boolean(l.locked),
         shiftTransfer: l.shift_transfer || ""
       })),
-      recoveryOrders: (recRes.results || []).map(r => ({
+      recoveryOrders: (recRes.results || []).map((r) => ({
         id: r.id,
         origLedgerId: r.orig_ledger_id,
         origDesc: r.orig_desc,
@@ -236,7 +251,7 @@ export async function onRequestGet(context) {
         time: r.created_time,
         operator: r.operator
       })),
-      handoverSnapshots: (hoRes.results || []).map(h => ({
+      handoverSnapshots: (hoRes.results || []).map((h) => ({
         id: h.id,
         pushTime: h.push_time,
         date: h.biz_date,
@@ -284,26 +299,32 @@ export async function onRequestPost(context) {
     const statements = [];
 
     statements.push(
-      db.prepare("INSERT OR REPLACE INTO system_config (cfg_key, cfg_value, updated_at) VALUES (?1, ?2, ?3)")
+      db
+        .prepare("INSERT OR REPLACE INTO system_config (cfg_key, cfg_value, updated_at) VALUES (?1, ?2, ?3)")
         .bind("currentShiftName", JSON.stringify(st.currentShiftName || "早班"), nowStr),
-      db.prepare("INSERT OR REPLACE INTO system_config (cfg_key, cfg_value, updated_at) VALUES (?1, ?2, ?3)")
+      db
+        .prepare("INSERT OR REPLACE INTO system_config (cfg_key, cfg_value, updated_at) VALUES (?1, ?2, ?3)")
         .bind("currentCashier", JSON.stringify(st.currentCashier || "张悦"), nowStr),
-      db.prepare("INSERT OR REPLACE INTO system_config (cfg_key, cfg_value, updated_at) VALUES (?1, ?2, ?3)")
+      db
+        .prepare("INSERT OR REPLACE INTO system_config (cfg_key, cfg_value, updated_at) VALUES (?1, ?2, ?3)")
         .bind("policeAuto", JSON.stringify(st.policeAuto || {}), nowStr),
-      db.prepare("INSERT OR REPLACE INTO system_config (cfg_key, cfg_value, updated_at) VALUES (?1, ?2, ?3)")
+      db
+        .prepare("INSERT OR REPLACE INTO system_config (cfg_key, cfg_value, updated_at) VALUES (?1, ?2, ?3)")
         .bind("syncVersion", JSON.stringify(newVersion), nowStr)
     );
 
     statements.push(db.prepare("DELETE FROM payment_channels"));
     (st.offlineChannels || []).forEach((c, idx) => {
       statements.push(
-        db.prepare("INSERT INTO payment_channels (id, channel_type, name, enabled, sort_order) VALUES (?1, 'offline', ?2, ?3, ?4)")
+        db
+          .prepare("INSERT INTO payment_channels (id, channel_type, name, enabled, sort_order) VALUES (?1, 'offline', ?2, ?3, ?4)")
           .bind(c.id ?? `off_${idx}`, c.name ?? "", c.enabled ? 1 : 0, idx)
       );
     });
     (st.otaPlatforms || []).forEach((p, idx) => {
       statements.push(
-        db.prepare("INSERT INTO payment_channels (id, channel_type, name, enabled, sort_order) VALUES (?1, 'online', ?2, ?3, ?4)")
+        db
+          .prepare("INSERT INTO payment_channels (id, channel_type, name, enabled, sort_order) VALUES (?1, 'online', ?2, ?3, ?4)")
           .bind(p.id ?? `ota_${idx}`, p.name ?? "", p.enabled ? 1 : 0, idx)
       );
     });
@@ -312,20 +333,22 @@ export async function onRequestPost(context) {
     Object.entries(st.policeWebRegistry || {}).forEach(([roomId, reg]) => {
       if (reg && reg.name) {
         statements.push(
-          db.prepare("INSERT INTO police_web_registry (room_id, guest_name, id_card, phone, reg_time) VALUES (?1, ?2, ?3, ?4, ?5)")
+          db
+            .prepare("INSERT INTO police_web_registry (room_id, guest_name, id_card, phone, reg_time) VALUES (?1, ?2, ?3, ?4, ?5)")
             .bind(roomId, reg.name, reg.idCard || "", reg.phone || "", reg.regTime || "")
         );
       }
     });
 
     statements.push(db.prepare("DELETE FROM rooms"));
-    (st.rooms || []).forEach(r => {
+    (st.rooms || []).forEach((r) => {
       statements.push(
-        db.prepare(`INSERT INTO rooms (
-          id, type, today_day_price, max_check_in_days, today_hour_price,
-          default_day_price, default_hour_price, ota_bottom_ref, status,
-          pc_cpu, pc_gpu, pc_monitor, pc_ram, stay_json, updated_at
-        ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)`)
+        db
+          .prepare(`INSERT INTO rooms (
+            id, type, today_day_price, max_check_in_days, today_hour_price,
+            default_day_price, default_hour_price, ota_bottom_ref, status,
+            pc_cpu, pc_gpu, pc_monitor, pc_ram, stay_json, updated_at
+          ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)`)
           .bind(
             r.id ?? "",
             r.type ?? "",
@@ -335,7 +358,7 @@ export async function onRequestPost(context) {
             Number(r.defaultDayPrice) || 0,
             Number(r.defaultHourPrice) || 0,
             Number(r.otaBottomRef) || 0,
-            r.status ?? "vacant",
+            r.status ?? "free",
             r.pc?.cpu || "",
             r.pc?.gpu || "",
             r.pc?.monitor || "",
@@ -347,22 +370,35 @@ export async function onRequestPost(context) {
     });
 
     statements.push(db.prepare("DELETE FROM online_orders"));
-    (st.onlineOrders || []).forEach(o => {
+    (st.onlineOrders || []).forEach((o) => {
+      const bookedRooms = Math.max(1, Number(o.bookedRooms ?? o.booked_rooms ?? 1));
+      const bookedRooms2 = Math.max(0, Number(o.bookedRooms2 ?? o.booked_rooms_2 ?? 0));
       statements.push(
-        db.prepare(`INSERT INTO online_orders (
-          order_no, platform, guest_name, id_card, phone, room_type_hint, days, bottom_price, used, used_room, created_at
-        ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)`)
+        db
+          .prepare(`INSERT INTO online_orders (
+            order_no, platform, status, guest_name, id_card, phone,
+            room_type_hint, days, bottom_price, used, used_room, reserved_room,
+            booked_rooms, booked_rooms_2, platform_stay_range, actual_stay_range,
+            created_at, updated_at
+          ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18)`)
           .bind(
-            o.orderNo ?? "",
+            o.orderNo ?? o.order_no ?? "",
             o.platform ?? "",
-            o.guestName ?? "",
-            o.idCard ?? "",
+            Number(o.status ?? 0),
+            o.guestName ?? o.guest_name ?? "",
+            o.idCard ?? o.id_card ?? "",
             o.phone ?? "",
-            o.roomTypeHint || "",
+            o.roomTypeHint ?? o.room_type_hint ?? "",
             Number(o.days) || 1,
-            Number(o.bottomPrice) || 0,
-            o.used ? 1 : 0,
-            o.usedRoom || "",
+            Number(o.bottomPrice ?? o.bottom_price) || 0,
+            o.used || bookedRooms2 >= bookedRooms ? 1 : 0,
+            o.usedRoom ?? o.used_room ?? "",
+            o.reservedRoom ?? o.reserved_room ?? "",
+            bookedRooms,
+            bookedRooms2,
+            o.platformStayRange ?? o.platform_stay_range ?? "",
+            o.actualStayRange ?? o.actual_stay_range ?? "",
+            o.createdAt ?? o.created_at ?? nowStr,
             nowStr
           )
       );
@@ -371,17 +407,19 @@ export async function onRequestPost(context) {
     statements.push(db.prepare("DELETE FROM peripheral_categories"));
     (st.peripheralCategories || []).forEach((cat, idx) => {
       statements.push(
-        db.prepare("INSERT INTO peripheral_categories (name, sort_order) VALUES (?1, ?2)")
+        db
+          .prepare("INSERT INTO peripheral_categories (name, sort_order) VALUES (?1, ?2)")
           .bind(String(cat ?? ""), idx)
       );
     });
 
     statements.push(db.prepare("DELETE FROM peripherals"));
-    (st.peripherals || []).forEach(p => {
+    (st.peripherals || []).forEach((p) => {
       statements.push(
-        db.prepare(`INSERT INTO peripherals (
-          id, name, category, img_data, rent_fee, total, available, repair, damaged, active, updated_at
-        ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)`)
+        db
+          .prepare(`INSERT INTO peripherals (
+            id, name, category, img_data, rent_fee, total, available, repair, damaged, active, updated_at
+          ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)`)
           .bind(
             p.id ?? "",
             p.name ?? "",
@@ -399,11 +437,12 @@ export async function onRequestPost(context) {
     });
 
     statements.push(db.prepare("DELETE FROM cafe_rentals"));
-    (st.cafeRentals || []).forEach(cf => {
+    (st.cafeRentals || []).forEach((cf) => {
       statements.push(
-        db.prepare(`INSERT INTO cafe_rentals (
-          id, guest_name, id_card, phone, machine_no, peri_id, peri_name, qty, rent_fee, deposit, channel, rent_time, operator
-        ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)`)
+        db
+          .prepare(`INSERT INTO cafe_rentals (
+            id, guest_name, id_card, phone, machine_no, peri_id, peri_name, qty, rent_fee, deposit, channel, rent_time, operator
+          ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)`)
           .bind(
             cf.id ?? "",
             cf.guestName ?? "",
@@ -423,11 +462,12 @@ export async function onRequestPost(context) {
     });
 
     statements.push(db.prepare("DELETE FROM peripheral_incidents"));
-    (st.damageList || []).forEach(d => {
+    (st.damageList || []).forEach((d) => {
       statements.push(
-        db.prepare(`INSERT INTO peripheral_incidents (
-          id, incident_type, peri_id, peri_name, qty, source_label, guest_name, fault, contact, address, status, handle_note, created_time, operator
-        ) VALUES (?1, 'damage', ?2, ?3, ?4, ?5, ?6, ?7, '', '', ?8, ?9, ?10, ?11)`)
+        db
+          .prepare(`INSERT INTO peripheral_incidents (
+            id, incident_type, peri_id, peri_name, qty, source_label, guest_name, fault, contact, address, status, handle_note, created_time, operator
+          ) VALUES (?1, 'damage', ?2, ?3, ?4, ?5, ?6, ?7, '', '', ?8, ?9, ?10, ?11)`)
           .bind(
             d.id ?? "",
             d.periId ?? "",
@@ -443,11 +483,12 @@ export async function onRequestPost(context) {
           )
       );
     });
-    (st.repairItems || []).forEach(rp => {
+    (st.repairItems || []).forEach((rp) => {
       statements.push(
-        db.prepare(`INSERT INTO peripheral_incidents (
-          id, incident_type, peri_id, peri_name, qty, source_label, guest_name, fault, contact, address, status, handle_note, created_time, operator
-        ) VALUES (?1, 'repair', ?2, ?3, ?4, '', '', ?5, ?6, ?7, 'repairing', '', ?8, ?9)`)
+        db
+          .prepare(`INSERT INTO peripheral_incidents (
+            id, incident_type, peri_id, peri_name, qty, source_label, guest_name, fault, contact, address, status, handle_note, created_time, operator
+          ) VALUES (?1, 'repair', ?2, ?3, ?4, '', '', ?5, ?6, ?7, 'repairing', '', ?8, ?9)`)
           .bind(
             rp.id ?? "",
             rp.periId ?? "",
@@ -463,11 +504,12 @@ export async function onRequestPost(context) {
     });
 
     statements.push(db.prepare("DELETE FROM peripheral_logs"));
-    (st.peripheralBorrowLogs || []).slice(0, 200).forEach(lg => {
+    (st.peripheralBorrowLogs || []).slice(0, 200).forEach((lg) => {
       statements.push(
-        db.prepare(`INSERT INTO peripheral_logs (
-          id, log_type, log_time, target_type, target_no, guest_name, peri_name, action, qty, total_after, amount, operator
-        ) VALUES (?1, 'borrow', ?2, ?3, ?4, ?5, ?6, ?7, ?8, 0, ?9, ?10)`)
+        db
+          .prepare(`INSERT INTO peripheral_logs (
+            id, log_type, log_time, target_type, target_no, guest_name, peri_name, action, qty, total_after, amount, operator
+          ) VALUES (?1, 'borrow', ?2, ?3, ?4, ?5, ?6, ?7, ?8, 0, ?9, ?10)`)
           .bind(
             lg.id ?? "",
             lg.time ?? nowStr,
@@ -482,11 +524,12 @@ export async function onRequestPost(context) {
           )
       );
     });
-    (st.peripheralStockLogs || []).slice(0, 200).forEach(lg => {
+    (st.peripheralStockLogs || []).slice(0, 200).forEach((lg) => {
       statements.push(
-        db.prepare(`INSERT INTO peripheral_logs (
-          id, log_type, log_time, target_type, target_no, guest_name, peri_name, action, qty, total_after, amount, operator
-        ) VALUES (?1, 'stock', ?2, '', '', '', ?3, ?4, ?5, ?6, 0, ?7)`)
+        db
+          .prepare(`INSERT INTO peripheral_logs (
+            id, log_type, log_time, target_type, target_no, guest_name, peri_name, action, qty, total_after, amount, operator
+          ) VALUES (?1, 'stock', ?2, '', '', '', ?3, ?4, ?5, ?6, 0, ?7)`)
           .bind(
             lg.id ?? "",
             lg.time ?? nowStr,
@@ -500,11 +543,12 @@ export async function onRequestPost(context) {
     });
 
     statements.push(db.prepare("DELETE FROM ledger_records"));
-    (st.ledger || []).forEach(l => {
+    (st.ledger || []).forEach((l) => {
       statements.push(
-        db.prepare(`INSERT INTO ledger_records (
-          id, biz_date, biz_time, shift, room_id, guest_name, id_card, pay_mode, channel, biz_type, description, std_fee, fee, deposit, cashier, audit_status, locked, shift_transfer
-        ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18)`)
+        db
+          .prepare(`INSERT INTO ledger_records (
+            id, biz_date, biz_time, shift, room_id, guest_name, id_card, pay_mode, channel, biz_type, description, std_fee, fee, deposit, cashier, audit_status, locked, shift_transfer
+          ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18)`)
           .bind(
             l.id ?? "",
             l.date ?? "",
@@ -529,11 +573,12 @@ export async function onRequestPost(context) {
     });
 
     statements.push(db.prepare("DELETE FROM recovery_orders"));
-    (st.recoveryOrders || []).forEach(ro => {
+    (st.recoveryOrders || []).forEach((ro) => {
       statements.push(
-        db.prepare(`INSERT INTO recovery_orders (
-          id, orig_ledger_id, orig_desc, room_id, guest_name, diff_amount, reason, created_time, operator
-        ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)`)
+        db
+          .prepare(`INSERT INTO recovery_orders (
+            id, orig_ledger_id, orig_desc, room_id, guest_name, diff_amount, reason, created_time, operator
+          ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)`)
           .bind(
             ro.id ?? "",
             ro.origLedgerId ?? "",
@@ -549,11 +594,12 @@ export async function onRequestPost(context) {
     });
 
     statements.push(db.prepare("DELETE FROM handover_snapshots"));
-    (st.handoverSnapshots || []).forEach(h => {
+    (st.handoverSnapshots || []).forEach((h) => {
       statements.push(
-        db.prepare(`INSERT INTO handover_snapshots (
-          id, push_time, biz_date, shift, cashier, offline_net, online_total, deposit_net, room_count, locked_ledger_ids, audit_status, auditor, audit_time, audit_note
-        ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)`)
+        db
+          .prepare(`INSERT INTO handover_snapshots (
+            id, push_time, biz_date, shift, cashier, offline_net, online_total, deposit_net, room_count, locked_ledger_ids, audit_status, auditor, audit_time, audit_note
+          ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)`)
           .bind(
             h.id ?? "",
             h.pushTime ?? nowStr,
