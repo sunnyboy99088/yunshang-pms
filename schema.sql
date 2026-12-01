@@ -85,6 +85,9 @@ CREATE TABLE IF NOT EXISTS online_orders (
   bottom_price REAL NOT NULL DEFAULT 0,
   used INTEGER NOT NULL DEFAULT 0,
   used_room TEXT NOT NULL DEFAULT '',
+  booked_rooms INTEGER NOT NULL DEFAULT 1,
+  platform_stay_range TEXT NOT NULL DEFAULT '',
+  actual_stay_range TEXT NOT NULL DEFAULT '',
   created_at TEXT NOT NULL
 );
 
@@ -169,6 +172,7 @@ CREATE TABLE IF NOT EXISTS ledger_records (
   shift TEXT NOT NULL,
   room_id TEXT NOT NULL,
   guest_name TEXT NOT NULL,
+  id_card TEXT NOT NULL,
   pay_mode TEXT NOT NULL CHECK(pay_mode IN ('offline', 'online')),
   channel TEXT NOT NULL,
   biz_type TEXT NOT NULL,
