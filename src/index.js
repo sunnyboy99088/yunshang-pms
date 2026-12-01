@@ -7,6 +7,10 @@ import {
   onRequestOptions as meituanOptions,
   onRequestPost as meituanPost
 } from "../functions/api/sync/meituan.js";
+import {
+  onRequestOptions as ctripOptions,
+  onRequestPost as ctripPost
+} from "../functions/api/sync/ctrip.js";
 
 function methodNotAllowed() {
   return new Response(JSON.stringify({ ok: false, error: "不支持的请求方法" }), {
@@ -48,6 +52,12 @@ async function dispatchApi(pathname, context) {
   if (pathname === "/api/sync/meituan") {
     if (method === "OPTIONS") return await meituanOptions(context);
     if (method === "POST") return await meituanPost(context);
+    return methodNotAllowed();
+  }
+
+  if (pathname === "/api/sync/ctrip") {
+    if (method === "OPTIONS") return await ctripOptions(context);
+    if (method === "POST") return await ctripPost(context);
     return methodNotAllowed();
   }
 
