@@ -7112,18 +7112,34 @@ function openAddRoomModal() {
   openModal('addRoomModal');
 }
 
-function submitAddRoom() {
-  if (state.role !== 'admin' && state.role !== 'super_admin') return;
+async function submitAddRoom() {
+  if (state.role !== 'admin' && state.role !== 'super_admin') {
+    showToast('当前账号无权添加房间', 'error');
+    return;
+  }
+
   const id = document.getElementById('newRoomId').value.trim();
   const type = document.getElementById('newRoomType').value.trim();
   const dayP = parseFloat(document.getElementById('newRoomDayPrice').value) || 228;
   const hourP = parseFloat(document.getElementById('newRoomHourPrice').value) || 88;
-  if (!id || !type) { showToast('请填写房号和房型名称', 'error'); return; }
-  if (state.rooms.some(r => r.id === id)) { showToast(`房号 ${id} 已存在`, 'error'); return; }
 
-  state.rooms.push({
-    id, type,
-    todayDayPrice: dayP, maxCheckInDays: 1, todayHourPrice: hourP, defaultDayPrice: dayP, defaultHourPrice: hourP,
+  if (!id || !type) {
+    showToast('请填写房号和房型名称', 'error');
+    return;
+  }
+  if (state.rooms.some(r => String(r.id) === id)) {
+    showToast(`房号 ${id} 已存在`, 'error');
+    return;
+  }
+
+  const newRoom = {
+    id,
+    type,
+    todayDayPrice: dayP,
+    maxCheckInDays: 1,
+    todayHourPrice: hourP,
+    defaultDayPrice: dayP,
+    defaultHourPrice: hourP,
     otaBottomRef: Math.max(98, dayP - 40),
     status: 'free',
     pc: {
@@ -7133,10 +7149,27 @@ function submitAddRoom() {
       ram: document.getElementById('newRoomRam').value.trim() || '32GB DDR5'
     },
     stay: null
-  });
-  closeModal('addRoomModal');
-  showToast(`已添加新房间 ${id}房（${type}）`, 'success');
-  renderAll();
+  };
+
+  state.rooms.push(newRoom);
+
+  try {
+    if (typeof syncAfterMutation === 'function') {
+      await syncAfterMutation();
+    } else if (typeof pushStateToCloudDb === 'function') {
+      await pushStateToCloudDb();
+    } else {
+      throw new Error('未找到云端同步函数');
+    }
+
+    closeModal('addRoomModal');
+    renderAll();
+    showToast(`已添加新房间 ${id}房（${type}）`, 'success');
+  } catch (err) {
+    state.rooms = state.rooms.filter(r => String(r.id) !== id);
+    console.error('添加房间同步失败:', err);
+    showToast(`添加房间失败：${err.message || '云端同步异常'}`, 'error');
+  }
 }
 
 // ==================== 9. 收银与平台设置（线下渠道停用/修改/删除/排序 + 外设分类增删改/排序） ====================
