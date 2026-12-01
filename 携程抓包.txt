@@ -3,7 +3,7 @@
     clearInterval(window.__ctDirectDbTimer);
   }
 
-  const INTERVAL_MS = 3 * 60 * 1000; // 每 5 分钟检查一次
+  const INTERVAL_MS = 3 * 60 * 1000; // 每 3 分钟检查一次
   const TARGET_URL = "https://yunshang-pms.pages.dev/api/sync/ctrip";
   const SYNC_KEY = "123456";
 
@@ -62,7 +62,7 @@
         credentials: "include",
         headers: {
           "Content-Type": "application/json;charset=UTF-8",
-          "Accept": "application/json"
+          Accept: "application/json"
         },
         body: JSON.stringify(buildCtripPayload())
       });
@@ -75,7 +75,9 @@
       const json = await r.json();
       const orderList = Array.isArray(json?.orderList)
         ? json.orderList
-        : (Array.isArray(json?.data?.orderList) ? json.data.orderList : null);
+        : Array.isArray(json?.data?.orderList)
+          ? json.data.orderList
+          : null;
 
       if (!Array.isArray(orderList)) {
         console.warn(`[携程入库 ${t}] 未拿到 orderList（可能需重新登录携程或调整请求参数），跳过`);
@@ -111,5 +113,5 @@
 
   syncOnce();
   window.__ctDirectDbTimer = setInterval(syncOnce, INTERVAL_MS);
-  console.log("已启动携程订单增量变更推送（每 5 分钟检查）。停止请输入：clearInterval(window.__ctDirectDbTimer)");
+  console.log("已启动携程订单增量变更推送（每 3 分钟检查）。停止请输入：clearInterval(window.__ctDirectDbTimer)");
 })();
