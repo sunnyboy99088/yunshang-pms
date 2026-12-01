@@ -12,11 +12,20 @@ import {
   onRequestPost as ctripPost
 } from "../functions/api/sync/ctrip.js";
 
-function methodNotAllowed() {
-  return new Response(JSON.stringify({ ok: false, error: "不支持的请求方法" }), {
-    status: 405,
+function jsonError(error, status = 500) {
+  return new Response(JSON.stringify({ ok: false, error }), {
+    status,
     headers: { "Content-Type": "application/json; charset=utf-8" }
   });
+}
+
+function methodNotAllowed() {
+  return jsonError("不支持的请求方法", 405);
+}
+
+function normalizePathname(rawPathname) {
+  if (!rawPathname || rawPathname === "/") return "/";
+  return rawPathname.replace(/\/+$/, "") || "/";
 }
 
 async function dispatchApi(pathname, context) {
@@ -61,19 +70,22 @@ async function dispatchApi(pathname, context) {
     return methodNotAllowed();
   }
 
-  return new Response(JSON.stringify({ ok: false, error: "接口不存在" }), {
-    status: 404,
-    headers: { "Content-Type": "application/json; charset=utf-8" }
-  });
+  return jsonError("接口不存在", 404);
 }
 
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    const pathname = normalizePathname(url.pathname);
     const context = { request, env, ctx };
 
-    if (url.pathname.startsWith("/api/")) {
-      return await dispatchApi(url.pathname, context);
+    if (pathname.startsWith("/api/")) {
+      try {
+        return await dispatchApi(pathname, context);
+      } catch (err) {
+        console.error("API 路由执行异常:", err);
+        return jsonError(err?.message || "服务器内部错误", 500);
+      }
     }
 
     if (env.ASSETS && typeof env.ASSETS.fetch === "function") {
