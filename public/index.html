@@ -2880,7 +2880,7 @@ function openOtaPoolModal() {
             <strong>${o.guestName}</strong>
             <span style="font-size:12px;color:#64748B;">订单号：${o.orderNo}</span>
           </div>
-          <div style="font-size:12px;color:#475569;">手机：${o.phone} · ${o.days}晚 · 平台结算底价：<strong style="color:#4F46E5;">¥${o.bottomPrice}</strong></div>
+          <div style="font-size:12px;color:#475569;">手机：${o.phone} · ${o.days}晚 · 已住 ${Math.max(0, Number(o.bookedRooms2 ?? o.booked_rooms_2 ?? 0))}/${Math.max(1, Number(o.bookedRooms ?? o.booked_rooms ?? 1))} 间 · 平台结算底价：<strong style="color:#4F46E5;">¥${o.bottomPrice}</strong></div>
           <div style="font-size:11px;color:#94A3B8;margin-top:2px;">* 系统未自动指定房间，点击右侧按钮后手动选择房间核销</div>
         </div>
         <button class="btn-primary btn-sm" onclick="verifyOtaOrderToCheckIn('${o.orderNo}')">手动选房核销</button>
@@ -3895,10 +3895,11 @@ function onSelectPlatformOrder() {
     showToast(preCheck.reason, 'error');
   }
 
-  const alreadyInRoom = state.rooms.find(r => r.status === 'occupied' && r.stay?.orderNo === ord.orderNo);
-  if (ord.used || alreadyInRoom) {
+  const bTotal = Math.max(1, Number(ord.bookedRooms ?? ord.booked_rooms ?? 1));
+  const bUsed = Math.max(0, Number(ord.bookedRooms2 ?? ord.booked_rooms_2 ?? 0));
+  if (!preCheck.ok || ord.used || bUsed >= bTotal) {
     warnBox.style.display = 'block';
-    warnBox.textContent = `防重复入住拦截：订单【${ord.orderNo}】已在【${ord.usedRoom || alreadyInRoom.id}房】办理过入住（即使平台未点确认也禁止重复核销）。`;
+    warnBox.textContent = preCheck.reason || `订单【${ord.orderNo}】已办理入住 ${bUsed}/${bTotal} 间（已满，房号：${ord.usedRoom || '无'}），禁止重复核销。`;
     btn.disabled = true;
   } else {
     warnBox.style.display = 'none';
@@ -4091,10 +4092,28 @@ async function submitCheckIn() {
         used_room: newUsedRoomStr,
         used: isAllUsed ? 1 : 0,
         checkin_time: SYS_NOW_STR,
-        checkout_time: checkoutTime
+        checkout_time: checkoutTime,
+        shift: state.currentShiftName || '早班'
       })
-    }).catch(() => {});
-  }
+    })
+      .then((res) => res.json())
+      .then((data) => {
+        if (data && data.ok && currentOnlineOrder) {
+          const b1 = Number(data.bookedRooms ?? finalBookedRooms);
+          const b2 = Number(data.bookedRooms2 ?? nextBookedRooms2);
+          const uRoom = data.usedRoom ?? newUsedRoomStr;
+          const uFlag = Boolean(data.used ?? isAllUsed);
+          currentOnlineOrder.bookedRooms = b1;
+          currentOnlineOrder.booked_rooms = b1;
+          currentOnlineOrder.bookedRooms2 = b2;
+          currentOnlineOrder.booked_rooms_2 = b2;
+          currentOnlineOrder.usedRoom = uRoom;
+          currentOnlineOrder.used_room = uRoom;
+          currentOnlineOrder.used = uFlag;
+          if (typeof renderAll === 'function') renderAll();
+        }
+      })
+      .catch(() => {});
 
   const baseDesc = stayType === 'hour'
     ? `钟点房 ${hours}小时 (${checkoutTime.slice(11)})`
