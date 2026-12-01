@@ -1,0 +1,115 @@
+(() => {
+  if (window.__ctDirectDbTimer) {
+    clearInterval(window.__ctDirectDbTimer);
+  }
+
+  const INTERVAL_MS = 5 * 60 * 1000; // 每 5 分钟检查一次
+  const TARGET_URL = "https://yunshang-pms.pages.dev/api/sync/ctrip";
+  const SYNC_KEY = "123456";
+
+  let lastOrderSignature = "";
+
+  function buildCtripApiUrl() {
+    const tracePrefix = "09031077213545888881";
+    const randSuffix = String(Math.floor(1000000 + Math.random() * 9000000));
+    const traceId = `${tracePrefix}-${Date.now()}-${randSuffix}`;
+    return `https://ebooking.ctrip.com/restapi/soa2/27204/queryOrderList?_fxpcqlniredt=${tracePrefix}&x-traceID=${traceId}`;
+  }
+
+  function buildCtripPayload() {
+    const now = new Date();
+    const startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 7);
+    const endDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 30);
+
+    const fmt = (d) => {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    };
+
+    return {
+      pageIndex: 1,
+      pageSize: 20,
+      startDate: fmt(startDate),
+      endDate: fmt(endDate)
+    };
+  }
+
+  function buildOrdersSignature(orderList) {
+    const normalized = orderList
+      .map((o) => ({
+        orderId: String(o?.orderId || "").trim(),
+        status: String(o?.orderStatusDesc || o?.orderStatusType || o?.orderTypeDesc || "").trim(),
+        roomName: String(o?.roomName || "").trim(),
+        arrival: String(o?.arrival || "").trim(),
+        departure: String(o?.departure || "").trim(),
+        liveDays: String(o?.liveDays || "").trim(),
+        quantity: Number(o?.quantity) || 1,
+        amount: String(o?.amount ?? o?.totalCostPrice ?? o?.totalSalePrice ?? "").trim(),
+        clientName: String(o?.clientName || "").trim()
+      }))
+      .sort((a, b) => a.orderId.localeCompare(b.orderId));
+
+    return JSON.stringify(normalized);
+  }
+
+  async function syncOnce() {
+    const t = new Date().toLocaleTimeString("zh-CN", { hour12: false });
+    try {
+      const r = await fetch(buildCtripApiUrl(), {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json;charset=UTF-8",
+          "Accept": "application/json"
+        },
+        body: JSON.stringify(buildCtripPayload())
+      });
+
+      if (!r.ok) {
+        console.warn(`[携程入库 ${t}] 携程接口状态异常 ${r.status}，跳过`);
+        return;
+      }
+
+      const json = await r.json();
+      const orderList = Array.isArray(json?.orderList)
+        ? json.orderList
+        : (Array.isArray(json?.data?.orderList) ? json.data.orderList : null);
+
+      if (!Array.isArray(orderList)) {
+        console.warn(`[携程入库 ${t}] 未拿到 orderList（可能需重新登录携程或调整请求参数），跳过`);
+        return;
+      }
+
+      const nextSignature = buildOrdersSignature(orderList);
+      if (nextSignature === lastOrderSignature) {
+        console.log(`[携程入库 ${t}] 订单无变化（共 ${orderList.length} 条），跳过写入 D1`);
+        return;
+      }
+
+      const pushRes = await fetch(TARGET_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Ctrip-Sync-Key": SYNC_KEY
+        },
+        body: JSON.stringify({ orderList })
+      });
+
+      const pushJson = await pushRes.json().catch(() => ({}));
+      if (pushRes.ok && pushJson.ok) {
+        lastOrderSignature = nextSignature;
+        console.log(`[携程入库 ${t}] 检测到变化，成功写入 ${pushJson.syncedCount ?? orderList.length} 条到 D1`);
+      } else {
+        console.warn(`[携程入库 ${t}] 写入失败（本次未记录为已同步，下一轮重试）:`, pushRes.status, pushJson);
+      }
+    } catch (e) {
+      console.error(`[携程入库 ${t}] 报错:`, e);
+    }
+  }
+
+  syncOnce();
+  window.__ctDirectDbTimer = setInterval(syncOnce, INTERVAL_MS);
+  console.log("已启动携程订单增量变更推送（每 5 分钟检查）。停止请输入：clearInterval(window.__ctDirectDbTimer)");
+})();
