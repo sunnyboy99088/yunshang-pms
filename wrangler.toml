@@ -5,4 +5,4 @@ pages_build_output_dir = "public"
 [[d1_databases]]
 binding = "DB"
 database_name = "yunshang-pms-db"
-database_id = "c631bfdf-0b18-4fb4-bd92-b1be0782e59f"
+database_id = "8e7a8c3f-7d54-47ed-adbe-94b72de3ec44"
