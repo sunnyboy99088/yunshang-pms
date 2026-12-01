@@ -3,13 +3,37 @@
     clearInterval(window.__mtDirectDbTimer);
   }
 
-  const INTERVAL_MS = 5 * 60 * 1000; // 每 5 分钟检查一次
+  const INTERVAL_MS = 3 * 60 * 1000; // 每 3 分钟检查一次
   const TARGET_URL = "https://yunshang-pms.pages.dev/api/sync/meituan";
   const SYNC_KEY = "123456";
-  const MT_API_URL =
-    "https://eb.meituan.com/api/v1/ebooking/orders?partnerId=&poiId=0&startTime=1764518400000&endTime=1796054399999&filter=ALL&invoiceMark=0&offset=0&memberMark=0&limit=10&checkInName=&orderStatus=&hkbMark=0&orderType=4,7&phone=&roomIds=&searchTimeType=2&sortField=2&sortType=2&zlPois=&bizTag=0&yodaReady=h5&csecplatform=4&csecversion=4.3.0&_mtsi_eb_u=21415676&_mtsi_eb_p=4515864&optimus_uuid=4515864&optimus_risk_level=71&optimus_code=10&login_type=unknown";
 
   let lastOrderSignature = "";
+
+  function buildMtApiUrl() {
+    const now = new Date();
+    // 起始时间：10 天前 00:00:00（覆盖近期订单与状态变更）
+    const start = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate() - 10,
+      0,
+      0,
+      0,
+      0
+    ).getTime();
+    // 结束时间：365 天后 23:59:59.999
+    const end = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate() + 365,
+      23,
+      59,
+      59,
+      999
+    ).getTime();
+
+    return `https://eb.meituan.com/api/v1/ebooking/orders?partnerId=&poiId=0&startTime=${start}&endTime=${end}&filter=ALL&invoiceMark=0&offset=0&memberMark=0&limit=10&checkInName=&orderStatus=&hkbMark=0&orderType=4,7&phone=&roomIds=&searchTimeType=2&sortField=2&sortType=2&zlPois=&bizTag=0&yodaReady=h5&csecplatform=4&csecversion=4.3.0&_mtsi_eb_u=21415676&_mtsi_eb_p=4515864&optimus_uuid=4515864&optimus_risk_level=71&optimus_code=10&login_type=unknown`;
+  }
 
   function buildOrdersSignature(results) {
     const normalized = results
@@ -33,7 +57,8 @@
   async function syncOnce() {
     const t = new Date().toLocaleTimeString("zh-CN", { hour12: false });
     try {
-      const r = await fetch(MT_API_URL, {
+      const apiUrl = buildMtApiUrl();
+      const r = await fetch(apiUrl, {
         method: "GET",
         credentials: "include",
         headers: {
@@ -41,6 +66,7 @@
           "X-Requested-With": "XMLHttpRequest"
         }
       });
+
       if (!r.ok) {
         console.warn(`[美团入库 ${t}] 美团接口状态异常 ${r.status}，跳过`);
         return;
@@ -67,8 +93,8 @@
         },
         body: JSON.stringify({ results })
       });
-      const pushJson = await pushRes.json().catch(() => ({}));
 
+      const pushJson = await pushRes.json().catch(() => ({}));
       if (pushRes.ok && pushJson.ok) {
         lastOrderSignature = nextSignature;
         console.log(`[美团入库 ${t}] 检测到变化，成功写入 ${pushJson.syncedCount ?? results.length} 条到 D1`);
@@ -82,5 +108,5 @@
 
   syncOnce();
   window.__mtDirectDbTimer = setInterval(syncOnce, INTERVAL_MS);
-  console.log("已启动美团订单增量变更推送（每 5 分钟检查）。停止请输入：clearInterval(window.__mtDirectDbTimer)");
+  console.log("已启动美团订单动态时间窗 + 增量变更推送（每 5 分钟检查）。停止请输入：clearInterval(window.__mtDirectDbTimer)");
 })();
