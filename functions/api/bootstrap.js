@@ -1,5 +1,15 @@
 import { jsonResp, getAuthenticatedUser } from "../_auth.js";
 
+function safeParseJson(raw, fallback = null) {
+  if (raw === null || raw === undefined || raw === "") return fallback;
+  if (typeof raw !== "string") return raw;
+  try {
+    return JSON.parse(raw);
+  } catch (e) {
+    return fallback;
+  }
+}
+
 export async function onRequestGet(context) {
   const user = await getAuthenticatedUser(context);
   if (!user) {
@@ -43,7 +53,7 @@ export async function onRequestGet(context) {
 
     const cfgMap = {};
     (cfgRes.results || []).forEach(r => {
-      try { cfgMap[r.cfg_key] = JSON.parse(r.cfg_value); } catch (e) { cfgMap[r.cfg_key] = r.cfg_value; }
+      cfgMap[r.cfg_key] = safeParseJson(r.cfg_value, r.cfg_value);
     });
 
     const policeWebRegistry = {};
@@ -72,10 +82,9 @@ export async function onRequestGet(context) {
         monitor: r.pc_monitor,
         ram: r.pc_ram
       },
-      stay: r.stay_json ? JSON.parse(r.stay_json) : null
+      stay: safeParseJson(r.stay_json, null)
     }));
 
-    // 从数据库 img_data 列完整还原外设图片
     const peripherals = (perisRes.results || []).map(p => ({
       id: p.id,
       name: p.name,
@@ -237,7 +246,7 @@ export async function onRequestGet(context) {
         onlineTotal: h.online_total,
         depositNet: h.deposit_net,
         roomCount: h.room_count,
-        lockedLedgerIds: JSON.parse(h.locked_ledger_ids || "[]"),
+        lockedLedgerIds: safeParseJson(h.locked_ledger_ids, []),
         auditStatus: h.audit_status,
         auditor: h.auditor || "",
         auditTime: h.audit_time || "",
@@ -289,13 +298,13 @@ export async function onRequestPost(context) {
     (st.offlineChannels || []).forEach((c, idx) => {
       statements.push(
         db.prepare("INSERT INTO payment_channels (id, channel_type, name, enabled, sort_order) VALUES (?1, 'offline', ?2, ?3, ?4)")
-          .bind(c.id, c.name, c.enabled ? 1 : 0, idx)
+          .bind(c.id ?? `off_${idx}`, c.name ?? "", c.enabled ? 1 : 0, idx)
       );
     });
     (st.otaPlatforms || []).forEach((p, idx) => {
       statements.push(
         db.prepare("INSERT INTO payment_channels (id, channel_type, name, enabled, sort_order) VALUES (?1, 'online', ?2, ?3, ?4)")
-          .bind(p.id, p.name, p.enabled ? 1 : 0, idx)
+          .bind(p.id ?? `ota_${idx}`, p.name ?? "", p.enabled ? 1 : 0, idx)
       );
     });
 
@@ -318,10 +327,21 @@ export async function onRequestPost(context) {
           pc_cpu, pc_gpu, pc_monitor, pc_ram, stay_json, updated_at
         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)`)
           .bind(
-            r.id, r.type, r.todayDayPrice, r.maxCheckInDays || 1, r.todayHourPrice,
-            r.defaultDayPrice, r.defaultHourPrice, r.otaBottomRef || 0, r.status,
-            r.pc?.cpu || "", r.pc?.gpu || "", r.pc?.monitor || "", r.pc?.ram || "",
-            r.stay ? JSON.stringify(r.stay) : null, nowStr
+            r.id ?? "",
+            r.type ?? "",
+            Number(r.todayDayPrice) || 0,
+            Number(r.maxCheckInDays) || 1,
+            Number(r.todayHourPrice) || 0,
+            Number(r.defaultDayPrice) || 0,
+            Number(r.defaultHourPrice) || 0,
+            Number(r.otaBottomRef) || 0,
+            r.status ?? "vacant",
+            r.pc?.cpu || "",
+            r.pc?.gpu || "",
+            r.pc?.monitor || "",
+            r.pc?.ram || "",
+            r.stay ? JSON.stringify(r.stay) : null,
+            nowStr
           )
       );
     });
@@ -332,7 +352,19 @@ export async function onRequestPost(context) {
         db.prepare(`INSERT INTO online_orders (
           order_no, platform, guest_name, id_card, phone, room_type_hint, days, bottom_price, used, used_room, created_at
         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)`)
-          .bind(o.orderNo, o.platform, o.guestName, o.idCard, o.phone, o.roomTypeHint || "", o.days || 1, o.bottomPrice || 0, o.used ? 1 : 0, o.usedRoom || "", nowStr)
+          .bind(
+            o.orderNo ?? "",
+            o.platform ?? "",
+            o.guestName ?? "",
+            o.idCard ?? "",
+            o.phone ?? "",
+            o.roomTypeHint || "",
+            Number(o.days) || 1,
+            Number(o.bottomPrice) || 0,
+            o.used ? 1 : 0,
+            o.usedRoom || "",
+            nowStr
+          )
       );
     });
 
@@ -340,18 +372,29 @@ export async function onRequestPost(context) {
     (st.peripheralCategories || []).forEach((cat, idx) => {
       statements.push(
         db.prepare("INSERT INTO peripheral_categories (name, sort_order) VALUES (?1, ?2)")
-          .bind(cat, idx)
+          .bind(String(cat ?? ""), idx)
       );
     });
 
-    // 外设库存台账与外设图片(img_data)一起写入 D1 数据库
     statements.push(db.prepare("DELETE FROM peripherals"));
     (st.peripherals || []).forEach(p => {
       statements.push(
         db.prepare(`INSERT INTO peripherals (
           id, name, category, img_data, rent_fee, total, available, repair, damaged, active, updated_at
         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)`)
-          .bind(p.id, p.name, p.category, p.imgUrl || "", p.rentFee || 0, p.total || 0, p.available || 0, p.repair || 0, p.damaged || 0, p.active ? 1 : 0, nowStr)
+          .bind(
+            p.id ?? "",
+            p.name ?? "",
+            p.category ?? "",
+            p.imgUrl || "",
+            Number(p.rentFee) || 0,
+            Number(p.total) || 0,
+            Number(p.available) || 0,
+            Number(p.repair) || 0,
+            Number(p.damaged) || 0,
+            p.active ? 1 : 0,
+            nowStr
+          )
       );
     });
 
@@ -361,7 +404,21 @@ export async function onRequestPost(context) {
         db.prepare(`INSERT INTO cafe_rentals (
           id, guest_name, id_card, phone, machine_no, peri_id, peri_name, qty, rent_fee, deposit, channel, rent_time, operator
         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)`)
-          .bind(cf.id, cf.guestName, cf.idCard, cf.phone, cf.machineNo, cf.periId, cf.periName, cf.qty, cf.rentFee || 0, cf.deposit || 0, cf.channel, cf.rentTime, cf.operator)
+          .bind(
+            cf.id ?? "",
+            cf.guestName ?? "",
+            cf.idCard ?? "",
+            cf.phone ?? "",
+            cf.machineNo ?? "",
+            cf.periId ?? "",
+            cf.periName ?? "",
+            Number(cf.qty) || 1,
+            Number(cf.rentFee) || 0,
+            Number(cf.deposit) || 0,
+            cf.channel ?? "",
+            cf.rentTime ?? nowStr,
+            cf.operator || ""
+          )
       );
     });
 
@@ -371,7 +428,19 @@ export async function onRequestPost(context) {
         db.prepare(`INSERT INTO peripheral_incidents (
           id, incident_type, peri_id, peri_name, qty, source_label, guest_name, fault, contact, address, status, handle_note, created_time, operator
         ) VALUES (?1, 'damage', ?2, ?3, ?4, ?5, ?6, ?7, '', '', ?8, ?9, ?10, ?11)`)
-          .bind(d.id, d.periId, d.periName, d.qty, d.sourceLabel || "", d.guestName || "", d.fault || d.faultDesc || d.reason || "", d.status || "pending", d.handleNote || "", d.time, d.operator || "")
+          .bind(
+            d.id ?? "",
+            d.periId ?? "",
+            d.periName ?? "",
+            Number(d.qty) || 1,
+            d.sourceLabel || "",
+            d.guestName || "",
+            d.fault || d.faultDesc || d.reason || "",
+            d.status || "pending",
+            d.handleNote || "",
+            d.time ?? nowStr,
+            d.operator || ""
+          )
       );
     });
     (st.repairItems || []).forEach(rp => {
@@ -379,7 +448,17 @@ export async function onRequestPost(context) {
         db.prepare(`INSERT INTO peripheral_incidents (
           id, incident_type, peri_id, peri_name, qty, source_label, guest_name, fault, contact, address, status, handle_note, created_time, operator
         ) VALUES (?1, 'repair', ?2, ?3, ?4, '', '', ?5, ?6, ?7, 'repairing', '', ?8, ?9)`)
-          .bind(rp.id, rp.periId, rp.periName, rp.qty, rp.fault || rp.faultDesc || rp.reason || "", rp.contact || "", rp.address || "", rp.sendTime, rp.operator || "")
+          .bind(
+            rp.id ?? "",
+            rp.periId ?? "",
+            rp.periName ?? "",
+            Number(rp.qty) || 1,
+            rp.fault || rp.faultDesc || rp.reason || "",
+            rp.contact || "",
+            rp.address || "",
+            rp.sendTime ?? nowStr,
+            rp.operator || ""
+          )
       );
     });
 
@@ -389,7 +468,18 @@ export async function onRequestPost(context) {
         db.prepare(`INSERT INTO peripheral_logs (
           id, log_type, log_time, target_type, target_no, guest_name, peri_name, action, qty, total_after, amount, operator
         ) VALUES (?1, 'borrow', ?2, ?3, ?4, ?5, ?6, ?7, ?8, 0, ?9, ?10)`)
-          .bind(lg.id, lg.time, lg.targetType || "", lg.targetNo || "", lg.guestName || "", lg.periName, lg.action, lg.qty || 0, lg.amount || 0, lg.operator || "")
+          .bind(
+            lg.id ?? "",
+            lg.time ?? nowStr,
+            lg.targetType || "",
+            lg.targetNo || "",
+            lg.guestName || "",
+            lg.periName ?? "",
+            lg.action ?? "",
+            Number(lg.qty) || 0,
+            Number(lg.amount) || 0,
+            lg.operator || ""
+          )
       );
     });
     (st.peripheralStockLogs || []).slice(0, 200).forEach(lg => {
@@ -397,7 +487,15 @@ export async function onRequestPost(context) {
         db.prepare(`INSERT INTO peripheral_logs (
           id, log_type, log_time, target_type, target_no, guest_name, peri_name, action, qty, total_after, amount, operator
         ) VALUES (?1, 'stock', ?2, '', '', '', ?3, ?4, ?5, ?6, 0, ?7)`)
-          .bind(lg.id, lg.time, lg.periName, lg.action, lg.deltaQty || 0, lg.totalAfter || 0, lg.operator || "")
+          .bind(
+            lg.id ?? "",
+            lg.time ?? nowStr,
+            lg.periName ?? "",
+            lg.action ?? "",
+            Number(lg.deltaQty) || 0,
+            Number(lg.totalAfter) || 0,
+            lg.operator || ""
+          )
       );
     });
 
@@ -436,7 +534,17 @@ export async function onRequestPost(context) {
         db.prepare(`INSERT INTO recovery_orders (
           id, orig_ledger_id, orig_desc, room_id, guest_name, diff_amount, reason, created_time, operator
         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)`)
-          .bind(ro.id, ro.origLedgerId, ro.origDesc, ro.roomId, ro.guestName, ro.diffAmount, ro.reason, ro.time, ro.operator || "")
+          .bind(
+            ro.id ?? "",
+            ro.origLedgerId ?? "",
+            ro.origDesc ?? "",
+            ro.roomId ?? "",
+            ro.guestName ?? "",
+            Number(ro.diffAmount) || 0,
+            ro.reason ?? "",
+            ro.time ?? nowStr,
+            ro.operator || ""
+          )
       );
     });
 
@@ -446,7 +554,22 @@ export async function onRequestPost(context) {
         db.prepare(`INSERT INTO handover_snapshots (
           id, push_time, biz_date, shift, cashier, offline_net, online_total, deposit_net, room_count, locked_ledger_ids, audit_status, auditor, audit_time, audit_note
         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)`)
-          .bind(h.id, h.pushTime, h.date, h.shift, h.cashier, h.offlineNet || 0, h.onlineTotal || 0, h.depositNet || 0, h.roomCount || 0, JSON.stringify(h.lockedLedgerIds || []), h.auditStatus || "pending", h.auditor || "", h.auditTime || "", h.auditNote || "")
+          .bind(
+            h.id ?? "",
+            h.pushTime ?? nowStr,
+            h.date ?? "",
+            h.shift ?? "",
+            h.cashier ?? "",
+            Number(h.offlineNet) || 0,
+            Number(h.onlineTotal) || 0,
+            Number(h.depositNet) || 0,
+            Number(h.roomCount) || 0,
+            JSON.stringify(h.lockedLedgerIds || []),
+            h.auditStatus || "pending",
+            h.auditor || "",
+            h.auditTime || "",
+            h.auditNote || ""
+          )
       );
     });
 
