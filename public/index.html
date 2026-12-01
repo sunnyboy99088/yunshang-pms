@@ -4114,6 +4114,7 @@ async function submitCheckIn() {
         }
       })
       .catch(() => {});
+  }
 
   const baseDesc = stayType === 'hour'
     ? `钟点房 ${hours}小时 (${checkoutTime.slice(11)})`
