@@ -166,6 +166,7 @@ CREATE TABLE IF NOT EXISTS ledger_records (
   shift TEXT NOT NULL,
   room_id TEXT NOT NULL,
   guest_name TEXT NOT NULL,
+  id_card TEXT NOT NULL,
   pay_mode TEXT NOT NULL CHECK(pay_mode IN ('offline', 'online')),
   channel TEXT NOT NULL,
   biz_type TEXT NOT NULL,
