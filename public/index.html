@@ -2880,7 +2880,7 @@ function openOtaPoolModal() {
             <strong>${o.guestName}</strong>
             <span style="font-size:12px;color:#64748B;">订单号：${o.orderNo}</span>
           </div>
-          <div style="font-size:12px;color:#475569;">手机：${o.phone} · ${o.days}晚 · 平台结算底价：<strong style="color:#4F46E5;">¥${o.bottomPrice}</strong></div>
+          <div style="font-size:12px;color:#475569;">手机：${o.phone} · ${o.days}晚 · 已住 ${Math.max(0, Number(o.bookedRooms2 ?? o.booked_rooms_2 ?? 0))}/${Math.max(1, Number(o.bookedRooms ?? o.booked_rooms ?? 1))} 间 · 平台结算底价：<strong style="color:#4F46E5;">¥${o.bottomPrice}</strong></div>
           <div style="font-size:11px;color:#94A3B8;margin-top:2px;">* 系统未自动指定房间，点击右侧按钮后手动选择房间核销</div>
         </div>
         <button class="btn-primary btn-sm" onclick="verifyOtaOrderToCheckIn('${o.orderNo}')">手动选房核销</button>
@@ -3286,6 +3286,100 @@ function applyReservationPrepaidToCheckIn(room) {
 
 // ==================== 办理入住弹窗 ====================
 function openCheckInModal(roomId, mode = 'offline', presetOrderNo = '') {
+  /**
+   * 1. 解析 used_room 字符串，算出当前已入住几间房
+   * 例如："101" -> 1间；"101/102(103)" -> 去掉括号后拆出 101 和 102 -> 2间
+   */
+  function parseUsedRooms(usedRoomStr) {
+    if (!usedRoomStr) {
+      return { rooms: [], checkedInCount: 0 };
+    }
+    // 去掉括号及里面的内容（兼容英文括号和中文括号）
+    const cleaned = String(usedRoomStr)
+      .replace(/\([^)]*\)/g, '')
+      .replace(/（[^）]*）/g, '')
+      .trim();
+  
+    if (!cleaned) {
+      return { rooms: [], checkedInCount: 0 };
+    }
+  
+    // 按 "/" 分割并去重
+    const rooms = [...new Set(
+      cleaned.split('/').map(item => item.trim()).filter(Boolean)
+    )];
+  
+    return {
+      rooms,
+      checkedInCount: rooms.length
+    };
+  }
+  
+  /**
+   * 2. 办理入住前检查是否已经订满/扣过头
+   * 规则：booked_rooms 保持平台原值不变；booked_rooms_2 默认 0，每次入住 +1，直到 booked_rooms_2 == booked_rooms
+   */
+  function checkCanCheckInOnlineOrder(order) {
+    if (!order) {
+      return { ok: true, bookedRooms: 1, bookedRooms2: 0, reason: '' };
+    }
+  
+    // 平台取到的总预订间数（默认 1，一直保持不变）
+    const bookedRooms = Math.max(
+      1,
+      parseInt(order.bookedRooms ?? order.booked_rooms ?? 1, 10) || 1
+    );
+  
+    // 已入住间数（预订间数2，默认 0）
+    const bookedRooms2 = Math.max(
+      0,
+      parseInt(order.bookedRooms2 ?? order.booked_rooms_2 ?? 0, 10) || 0
+    );
+  
+    // 同时读取 used_room 里的房号数量做双重核对
+    const rawUsedRoom = order.usedRoom ?? order.used_room ?? '';
+    const { rooms, checkedInCount } = parseUsedRooms(rawUsedRoom);
+  
+    // 检查 1：如果已核销间数（booked_rooms_2）已经达到或超过总间数（booked_rooms）
+    if (bookedRooms2 >= bookedRooms) {
+      return {
+        ok: false,
+        bookedRooms,
+        bookedRooms2,
+        reason: `该订单共预订 ${bookedRooms} 间，已办理入住 ${bookedRooms2} 间（已全部核销完成），不能再办理入住！`
+      };
+    }
+  
+    // 检查 2：如果 used_room 里记录的房间数已经达到或超过总间数（booked_rooms）
+    if (checkedInCount >= bookedRooms) {
+      return {
+        ok: false,
+        bookedRooms,
+        bookedRooms2,
+        reason: `该订单共预订 ${bookedRooms} 间，used_room（${rawUsedRoom}）已记录 ${checkedInCount} 间（${rooms.join('、')}），已达到上限，请检查是否重复办理！`
+      };
+    }
+  
+    return {
+      ok: true,
+      bookedRooms,
+      bookedRooms2,
+      reason: ''
+    };
+  }
+  
+  /**
+   * 3. 办理入住成功后，把新入住的房号拼接到 used_room 里（例如 "101" -> "101/102"）
+   */
+  function appendUsedRoomStr(prevUsedRoom, newRoomId) {
+    const roomStr = String(newRoomId || '').trim();
+    const { rooms } = parseUsedRooms(prevUsedRoom);
+    if (roomStr && !rooms.includes(roomStr)) {
+      rooms.push(roomStr);
+    }
+    return rooms.join('/');
+  }
+  
   reconcileAllPeripherals();
   state.modalCtx.ciMode = mode;
   state.modalCtx.ciPresetOrderNo = presetOrderNo;
@@ -3783,17 +3877,29 @@ function onSelectPlatformOrder() {
   document.getElementById('ciRoomFee').value = ord.bottomPrice;
   // [修改] 线上订单核销入住时同样按凌晨6点前/后行规计算预计退房时间
   document.getElementById('ciExpectedCheckout').value = calcCheckInDayCheckoutTime(ord.days);
-  if (!document.getElementById('ciGuestName').value) {
-    document.getElementById('ciGuestName').value = ord.guestName;
-    document.getElementById('ciGuestIdCard').value = ord.idCard;
-    document.getElementById('ciGuestPhone').value = ord.phone;
+  // 自动把订单里的客人姓名、身份证号、电话填入入住弹窗
+  const ordName = ord.guestName || ord.guest_name || '';
+  const ordIdCard = (ord.idCard || ord.id_card || '').toUpperCase();
+  const ordPhone = ord.phone || ord.guest_phone || '';
+
+  if (ordName) document.getElementById('ciGuestName').value = ordName;
+  if (ordIdCard) {
+    document.getElementById('ciGuestIdCard').value = ordIdCard;
     if (typeof onIdCardInput === 'function') onIdCardInput('ciGuestIdCard', 'ciIdVerifyHint', true);
   }
+  if (ordPhone) document.getElementById('ciGuestPhone').value = ordPhone;
 
-  const alreadyInRoom = state.rooms.find(r => r.status === 'occupied' && r.stay?.orderNo === ord.orderNo);
-  if (ord.used || alreadyInRoom) {
+  // 选单时顺便检查间数是否已经办完
+  const preCheck = checkCanCheckInOnlineOrder(ord);
+  if (!preCheck.ok && typeof showToast === 'function') {
+    showToast(preCheck.reason, 'error');
+  }
+
+  const bTotal = Math.max(1, Number(ord.bookedRooms ?? ord.booked_rooms ?? 1));
+  const bUsed = Math.max(0, Number(ord.bookedRooms2 ?? ord.booked_rooms_2 ?? 0));
+  if (!preCheck.ok || ord.used || bUsed >= bTotal) {
     warnBox.style.display = 'block';
-    warnBox.textContent = `防重复入住拦截：订单【${ord.orderNo}】已在【${ord.usedRoom || alreadyInRoom.id}房】办理过入住（即使平台未点确认也禁止重复核销）。`;
+    warnBox.textContent = preCheck.reason || `订单【${ord.orderNo}】已办理入住 ${bUsed}/${bTotal} 间（已满，房号：${ord.usedRoom || '无'}），禁止重复核销。`;
     btn.disabled = true;
   } else {
     warnBox.style.display = 'none';
@@ -3903,6 +4009,28 @@ async function submitCheckIn() {
 
   const finalStayFee = grossFee;
 
+  // 【前置检查】如果是线上订单，办理入住前先检查 used_room 和 booked_rooms_2 有没有超间
+  let currentOnlineOrder = null;
+  let finalBookedRooms = 1;
+  let nextBookedRooms2 = 0;
+
+  if (mode === 'online' && orderNo) {
+    currentOnlineOrder = state.onlineOrders.find(o => o.orderNo === orderNo || o.order_no === orderNo) || null;
+    if (currentOnlineOrder) {
+      const checkRes = checkCanCheckInOnlineOrder(currentOnlineOrder);
+      if (!checkRes.ok) {
+        if (typeof showToast === 'function') {
+          showToast(checkRes.reason, 'error');
+        }
+        return; // 直接拦截，不往下执行办理入住
+      }
+      // booked_rooms 保持平台取到的值不变
+      finalBookedRooms = checkRes.bookedRooms;
+      // 确认办理入住后，预订间数2（booked_rooms_2）在原有基础上 + 1
+      nextBookedRooms2 = checkRes.bookedRooms2 + 1;
+    }
+  }
+  
   room.status = 'occupied';
   room.stay = {
     guestName, idCard, phone,
@@ -3920,6 +4048,73 @@ async function submitCheckIn() {
   room.maxCheckInDays = 1;
 
   reconcileAllPeripherals();
+  
+  // 【写入数据】线上订单确认办理入住后：写入 guest_name、id_card、phone，且 booked_rooms_2 + 1（booked_rooms 保持不变）
+  if (mode === 'online' && orderNo) {
+    const newUsedRoomStr = appendUsedRoomStr(
+      currentOnlineOrder ? (currentOnlineOrder.usedRoom ?? currentOnlineOrder.used_room ?? '') : '',
+      roomId
+    );
+    const isAllUsed = nextBookedRooms2 >= finalBookedRooms;
+
+    if (currentOnlineOrder) {
+      currentOnlineOrder.guestName = guestName;
+      currentOnlineOrder.guest_name = guestName;
+      currentOnlineOrder.idCard = idCard;
+      currentOnlineOrder.id_card = idCard;
+      currentOnlineOrder.phone = phone;
+      currentOnlineOrder.guest_phone = phone;
+
+      // booked_rooms 保持原值不变，booked_rooms_2 执行 +1
+      currentOnlineOrder.bookedRooms = finalBookedRooms;
+      currentOnlineOrder.booked_rooms = finalBookedRooms;
+      currentOnlineOrder.bookedRooms2 = nextBookedRooms2;
+      currentOnlineOrder.booked_rooms_2 = nextBookedRooms2;
+
+      // 更新已用房间号；只有当 booked_rooms_2 == booked_rooms 时，订单才标记为全部已核销
+      currentOnlineOrder.usedRoom = newUsedRoomStr;
+      currentOnlineOrder.used_room = newUsedRoomStr;
+      currentOnlineOrder.used = isAllUsed;
+    }
+
+    // 同步提交到后端/数据库接口
+    fetch('/api/online-orders/checkin', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        order_no: orderNo,
+        room_id: roomId,
+        guest_name: guestName,
+        id_card: idCard,
+        phone: phone,
+        booked_rooms: finalBookedRooms,       // 平台取到的原始值，一直不变
+        booked_rooms_2: nextBookedRooms2,     // 每次办理入住 +1
+        used_room: newUsedRoomStr,
+        used: isAllUsed ? 1 : 0,
+        checkin_time: SYS_NOW_STR,
+        checkout_time: checkoutTime,
+        shift: state.currentShiftName || '早班'
+      })
+    })
+      .then((res) => res.json())
+      .then((data) => {
+        if (data && data.ok && currentOnlineOrder) {
+          const b1 = Number(data.bookedRooms ?? finalBookedRooms);
+          const b2 = Number(data.bookedRooms2 ?? nextBookedRooms2);
+          const uRoom = data.usedRoom ?? newUsedRoomStr;
+          const uFlag = Boolean(data.used ?? isAllUsed);
+          currentOnlineOrder.bookedRooms = b1;
+          currentOnlineOrder.booked_rooms = b1;
+          currentOnlineOrder.bookedRooms2 = b2;
+          currentOnlineOrder.booked_rooms_2 = b2;
+          currentOnlineOrder.usedRoom = uRoom;
+          currentOnlineOrder.used_room = uRoom;
+          currentOnlineOrder.used = uFlag;
+          if (typeof renderAll === 'function') renderAll();
+        }
+      })
+      .catch(() => {});
+  }
 
   const baseDesc = stayType === 'hour'
     ? `钟点房 ${hours}小时 (${checkoutTime.slice(11)})`
@@ -7112,34 +7307,18 @@ function openAddRoomModal() {
   openModal('addRoomModal');
 }
 
-async function submitAddRoom() {
-  if (state.role !== 'admin' && state.role !== 'super_admin') {
-    showToast('当前账号无权添加房间', 'error');
-    return;
-  }
-
+function submitAddRoom() {
+  if (state.role !== 'admin' && state.role !== 'super_admin') return;
   const id = document.getElementById('newRoomId').value.trim();
   const type = document.getElementById('newRoomType').value.trim();
   const dayP = parseFloat(document.getElementById('newRoomDayPrice').value) || 228;
   const hourP = parseFloat(document.getElementById('newRoomHourPrice').value) || 88;
+  if (!id || !type) { showToast('请填写房号和房型名称', 'error'); return; }
+  if (state.rooms.some(r => r.id === id)) { showToast(`房号 ${id} 已存在`, 'error'); return; }
 
-  if (!id || !type) {
-    showToast('请填写房号和房型名称', 'error');
-    return;
-  }
-  if (state.rooms.some(r => String(r.id) === id)) {
-    showToast(`房号 ${id} 已存在`, 'error');
-    return;
-  }
-
-  const newRoom = {
-    id,
-    type,
-    todayDayPrice: dayP,
-    maxCheckInDays: 1,
-    todayHourPrice: hourP,
-    defaultDayPrice: dayP,
-    defaultHourPrice: hourP,
+  state.rooms.push({
+    id, type,
+    todayDayPrice: dayP, maxCheckInDays: 1, todayHourPrice: hourP, defaultDayPrice: dayP, defaultHourPrice: hourP,
     otaBottomRef: Math.max(98, dayP - 40),
     status: 'free',
     pc: {
@@ -7149,27 +7328,10 @@ async function submitAddRoom() {
       ram: document.getElementById('newRoomRam').value.trim() || '32GB DDR5'
     },
     stay: null
-  };
-
-  state.rooms.push(newRoom);
-
-  try {
-    if (typeof syncAfterMutation === 'function') {
-      await syncAfterMutation();
-    } else if (typeof pushStateToCloudDb === 'function') {
-      await pushStateToCloudDb();
-    } else {
-      throw new Error('未找到云端同步函数');
-    }
-
-    closeModal('addRoomModal');
-    renderAll();
-    showToast(`已添加新房间 ${id}房（${type}）`, 'success');
-  } catch (err) {
-    state.rooms = state.rooms.filter(r => String(r.id) !== id);
-    console.error('添加房间同步失败:', err);
-    showToast(`添加房间失败：${err.message || '云端同步异常'}`, 'error');
-  }
+  });
+  closeModal('addRoomModal');
+  showToast(`已添加新房间 ${id}房（${type}）`, 'success');
+  renderAll();
 }
 
 // ==================== 9. 收银与平台设置（线下渠道停用/修改/删除/排序 + 外设分类增删改/排序） ====================
