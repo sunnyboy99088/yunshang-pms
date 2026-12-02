@@ -204,6 +204,7 @@ export async function onRequestGet(context) {
         shift: l.shift,
         roomId: l.room_id,
         guestName: l.guest_name,
+        idCard: l.id_card,
         payMode: l.pay_mode,
         channel: l.channel,
         bizType: l.biz_type,
