@@ -4,9 +4,6 @@
 -- ====================================================================
 
 
-cfut_ZfibsAjNuW72LkdkvuWAxr0s4XFfwJTBOBwOLIdecef7f8ab
-
-
 PRAGMA foreign_keys = ON;
 
 -- 1. 员工与管理员真实账号密码表
