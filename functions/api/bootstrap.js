@@ -614,25 +614,23 @@ export async function onRequestPost(context) {
         .bind("syncVersion", JSON.stringify(newVersion), nowStr)
     );
 
-    statements.push(db.prepare("DELETE FROM payment_channels"));
     (st.offlineChannels || []).forEach((c, idx) => {
       statements.push(
-        db.prepare("INSERT INTO payment_channels (id, channel_type, name, enabled, sort_order) VALUES (?1, 'offline', ?2, ?3, ?4)")
+        db.prepare("INSERT INTO payment_channels (id, channel_type, name, enabled, sort_order) VALUES (?1, 'offline', ?2, ?3, ?4) ON CONFLICT(id) DO UPDATE SET name=excluded.name, enabled=excluded.enabled, sort_order=excluded.sort_order WHERE payment_channels.channel_type=excluded.channel_type")
           .bind(String(c.id ?? `offline_${idx}`), String(c.name ?? ""), c.enabled ? 1 : 0, idx)
       );
     });
     (st.otaPlatforms || []).forEach((p, idx) => {
       statements.push(
-        db.prepare("INSERT INTO payment_channels (id, channel_type, name, enabled, sort_order) VALUES (?1, 'online', ?2, ?3, ?4)")
+        db.prepare("INSERT INTO payment_channels (id, channel_type, name, enabled, sort_order) VALUES (?1, 'online', ?2, ?3, ?4) ON CONFLICT(id) DO UPDATE SET name=excluded.name, enabled=excluded.enabled, sort_order=excluded.sort_order WHERE payment_channels.channel_type=excluded.channel_type")
           .bind(String(p.id ?? `online_${idx}`), String(p.name ?? ""), p.enabled ? 1 : 0, idx)
       );
     });
 
-    statements.push(db.prepare("DELETE FROM police_web_registry"));
     Object.entries(st.policeWebRegistry || {}).forEach(([roomId, reg]) => {
       if (reg && reg.name) {
         statements.push(
-          db.prepare("INSERT INTO police_web_registry (room_id, guest_name, id_card, phone, reg_time) VALUES (?1, ?2, ?3, ?4, ?5)")
+          db.prepare("INSERT INTO police_web_registry (room_id, guest_name, id_card, phone, reg_time) VALUES (?1, ?2, ?3, ?4, ?5) ON CONFLICT(room_id) DO UPDATE SET guest_name=excluded.guest_name, id_card=excluded.id_card, phone=excluded.phone, reg_time=excluded.reg_time")
             .bind(String(roomId), String(reg.name ?? ""), String(reg.idCard ?? ""), String(reg.phone ?? ""), String(reg.regTime || nowStr))
         );
       }
@@ -642,10 +640,9 @@ export async function onRequestPost(context) {
 
     // OTA 订单池由服务端同步与核销/预订 API 管理，不参与 bootstrap 快照写入。
 
-    statements.push(db.prepare("DELETE FROM peripheral_categories"));
     (st.peripheralCategories || []).forEach((cat, idx) => {
       statements.push(
-        db.prepare("INSERT INTO peripheral_categories (name, sort_order) VALUES (?1, ?2)")
+        db.prepare("INSERT INTO peripheral_categories (name, sort_order) VALUES (?1, ?2) ON CONFLICT(name) DO UPDATE SET sort_order=excluded.sort_order")
           .bind(cat, idx)
       );
     });
