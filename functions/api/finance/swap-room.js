@@ -1,4 +1,5 @@
 import { jsonResp, getAuthenticatedUser } from "../../_auth.js";
+import { getActiveShift } from "../../_shift.js";
 
 function hotelNow() {
   const parts = new Intl.DateTimeFormat("en-CA", { timeZone:"Asia/Shanghai", year:"numeric", month:"2-digit", day:"2-digit", hour:"2-digit", minute:"2-digit", second:"2-digit", hourCycle:"h23" }).formatToParts(new Date());
@@ -30,7 +31,7 @@ export async function onRequestPost(context) {
   const [oldRoom,newRoom,shift] = await Promise.all([
     db.prepare("SELECT * FROM rooms WHERE room_no=?1").bind(oldRoomId).first(),
     db.prepare("SELECT * FROM rooms WHERE room_no=?1").bind(newRoomId).first(),
-    db.prepare("SELECT shift_name,business_date,status FROM pms_active_shift WHERE id=1").first()
+    getActiveShift(db, user)
   ]);
   if (!oldRoom || !newRoom) return fail("原房或目标房间不存在",404);
   if (oldRoom.status !== "occupied" || !oldRoom.stay_json) return fail("原房当前不是有效入住状态",409);

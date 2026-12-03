@@ -1,4 +1,5 @@
 import { jsonResp, getAuthenticatedUser } from "../../_auth.js";
+import { getActiveShift } from "../../_shift.js";
 
 function hotelNow() {
   const parts = new Intl.DateTimeFormat("en-CA", {
@@ -48,7 +49,7 @@ export async function onRequestPost(context) {
 
   const [room, shift] = await Promise.all([
     db.prepare("SELECT * FROM rooms WHERE room_no=?1").bind(roomId).first(),
-    db.prepare("SELECT shift_name,business_date,status FROM pms_active_shift WHERE id=1").first()
+    getActiveShift(db, user)
   ]);
   if (!room) return fail("房间不存在", 404);
   if (room.status !== "free" || room.stay_json) return fail("所选房间当前不可预订，请刷新房态", 409);

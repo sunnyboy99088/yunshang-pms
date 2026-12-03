@@ -1,4 +1,5 @@
 import { jsonResp, getAuthenticatedUser } from "../../_auth.js";
+import { getActiveShift } from "../../_shift.js";
 
 function hotelNow() {
   const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" }).formatToParts(new Date());
@@ -22,7 +23,7 @@ export async function onRequestPost(context) {
 
   const [room, shift] = await Promise.all([
     db.prepare("SELECT * FROM rooms WHERE room_no=?1").bind(roomId).first(),
-    db.prepare("SELECT shift_name,business_date,status FROM pms_active_shift WHERE id=1").first()
+    getActiveShift(db, user)
   ]);
   if (!room || room.status !== "occupied" || !room.stay_json) return fail("房间当前不是有效入住状态，可能已退房，请刷新房态", 409);
   if (!shift || shift.status !== "open") return fail("当前班次未处于营业状态，可能正在等待交班审核，暂不能办理退房", 409);

@@ -1,4 +1,5 @@
 import { jsonResp, getAuthenticatedUser } from "../../_auth.js";
+import { getActiveShift } from "../../_shift.js";
 
 function hotelNow() {
   const parts = new Intl.DateTimeFormat("en-CA", {
@@ -46,7 +47,7 @@ export async function onRequestPost(context) {
 
   const [room, shift] = await Promise.all([
     db.prepare("SELECT * FROM rooms WHERE room_no=?1").bind(roomId).first(),
-    db.prepare("SELECT shift_name, business_date, status FROM pms_active_shift WHERE id=1").first()
+    getActiveShift(db, user)
   ]);
   if (!room) return fail("房间不存在", 404);
   const isReserved = room.status === "reserved" && Boolean(room.stay_json);

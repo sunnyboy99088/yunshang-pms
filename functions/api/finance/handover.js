@@ -1,4 +1,5 @@
 import { jsonResp, getAuthenticatedUser } from "../../_auth.js";
+import { getActiveShift } from "../../_shift.js";
 
 function hotelNow() {
   const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" }).formatToParts(new Date());
@@ -24,7 +25,7 @@ export async function onRequestPost(context) {
     const snap = await db.prepare("SELECT * FROM handover_snapshots WHERE id=?1").bind(snapshotId).first();
     if (!snap) return fail("交接班记录不存在", 404);
     if (snap.audit_status !== "pending") return fail("该交接班已处理，请刷新后重试", 409);
-    const activeBeforeAudit = await db.prepare("SELECT shift_name,business_date,status FROM pms_active_shift WHERE id=1").first();
+    const activeBeforeAudit = await getActiveShift(db, user);
     if (!activeBeforeAudit || activeBeforeAudit.status !== "pending" || activeBeforeAudit.shift_name !== snap.shift || activeBeforeAudit.business_date !== snap.biz_date) {
       return fail("当前营业班次与待审核交班记录不一致，请刷新页面并联系管理员核对", 409);
     }
@@ -47,8 +48,6 @@ export async function onRequestPost(context) {
         WHERE id=1 AND shift_name=?4 AND business_date=?5 AND status='pending'
         AND EXISTS(SELECT 1 FROM handover_snapshots WHERE id=?6 AND audit_status='rejected')`)
         .bind(user.id, snap.cashier, at, snap.shift, snap.biz_date, snapshotId));
-      statements.push(db.prepare("INSERT OR REPLACE INTO system_config(cfg_key,cfg_value,updated_at) SELECT 'currentShiftName',?1,?2 WHERE EXISTS(SELECT 1 FROM pms_active_shift WHERE id=1 AND shift_name=?3 AND status='open')")
-        .bind(JSON.stringify(snap.shift), at, snap.shift));
       statements.push(db.prepare("INSERT OR REPLACE INTO system_config(cfg_key,cfg_value,updated_at) SELECT 'currentCashier',?1,?2 WHERE EXISTS(SELECT 1 FROM pms_active_shift WHERE id=1 AND shift_name=?3 AND status='open')")
         .bind(JSON.stringify(String(snap.cashier || "")), at, snap.shift));
     } else {
@@ -56,8 +55,6 @@ export async function onRequestPost(context) {
         WHERE id=1 AND shift_name=?6 AND business_date=?7 AND status='pending'
         AND EXISTS(SELECT 1 FROM handover_snapshots WHERE id=?8 AND audit_status='approved')`)
         .bind(nextShift, now.date, user.id, nextCashier, at, snap.shift, snap.biz_date, snapshotId));
-      statements.push(db.prepare("INSERT OR REPLACE INTO system_config(cfg_key,cfg_value,updated_at) SELECT 'currentShiftName',?1,?2 WHERE EXISTS(SELECT 1 FROM pms_active_shift WHERE id=1 AND shift_name=?3 AND status='open')")
-        .bind(JSON.stringify(nextShift), at, nextShift));
       statements.push(db.prepare("INSERT OR REPLACE INTO system_config(cfg_key,cfg_value,updated_at) SELECT 'currentCashier',?1,?2 WHERE EXISTS(SELECT 1 FROM pms_active_shift WHERE id=1 AND shift_name=?3 AND status='open')")
         .bind(JSON.stringify(nextCashier), at, nextShift));
     }
@@ -71,7 +68,7 @@ export async function onRequestPost(context) {
     if (!updated || updated.audit_status !== nextStatus) return fail("交接班审核状态未成功更新，请刷新后核对", 409);
     let lockedLedgerIds = [];
     try { lockedLedgerIds = JSON.parse(updated.locked_ledger_ids || "[]"); } catch {}
-    const activeAfter = await db.prepare("SELECT shift_name,business_date,status FROM pms_active_shift WHERE id=1").first();
+    const activeAfter = await getActiveShift(db, user);
     const activeShiftReverted = action === "reject" && activeAfter?.status === "open" && activeAfter?.shift_name === snap.shift;
     return jsonResp({ ok: true, snapshot: {
       id: updated.id, pushTime: updated.push_time, date: updated.biz_date, shift: updated.shift, cashier: updated.cashier,
@@ -88,7 +85,7 @@ export async function onRequestPost(context) {
   const prior = await db.prepare("SELECT result_json FROM finance_business_operations WHERE idempotency_key=?1").bind(key).first();
   if (prior) { let x = {}; try { x = JSON.parse(prior.result_json || "{}"); } catch {} return jsonResp({ ok: true, replay: true, ...x }); }
 
-  const shift = await db.prepare("SELECT shift_name,business_date,status FROM pms_active_shift WHERE id=1").first();
+  const shift = await getActiveShift(db, user);
   if (!shift) return fail("营业班次尚未初始化，请刷新页面后重试", 409);
   if (shift.status === "pending") return fail("当前交班正在等待超级管理员审核，请勿重复提交", 409);
   if (shift.status !== "open") return fail("当前营业班次不可交班", 409);

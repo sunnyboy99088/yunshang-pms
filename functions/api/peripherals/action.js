@@ -1,4 +1,5 @@
 import { jsonResp, getAuthenticatedUser } from "../../_auth.js";
+import { getActiveShift } from "../_shift.js";
 const fail=(error,status=400)=>jsonResp({ok:false,error},status);
 const txt=(v,n=300)=>String(v??"").trim().slice(0,n), num=v=>Math.trunc(Number(v));
 function nowCN(){const p=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Shanghai",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).formatToParts(new Date());const x=Object.fromEntries(p.map(a=>[a.type,a.value]));return {date:`${x.year}-${x.month}-${x.day}`,time:`${x.hour}:${x.minute}:${x.second}`};}
@@ -9,7 +10,7 @@ export async function onRequestPost(c){
  if(!/^[A-Za-z0-9_-]{12,100}$/.test(key))return fail("幂等请求编号无效");
  const eventId=`inventory:${key}`,old=await db.prepare("SELECT payload_json FROM inventory_audit_events WHERE event_id=?1").bind(eventId).first();
  if(old){let x={};try{x=JSON.parse(old.payload_json||"{}");}catch{}return jsonResp({ok:true,replay:true,...x});}
- const shift=await db.prepare("SELECT shift_name,business_date,status FROM pms_active_shift WHERE id=1").first();if(!shift||shift.status!=="open")return fail("尚未开启服务端营业班次，不能操作外设",409);
+ const shift=await getActiveShift(db, u);if(!shift||shift.status!=="open")return fail("当前班次正在交班审核，暂不能操作外设",409);
  const t=nowCN(),at=`${t.date} ${t.time}`,id=txt(b.periId,100),qty=num(b.qty),admin=u.role==="admin",manager=admin||u.role==="director";
  if(["stock_adjust","delete_peripheral"].includes(action)&&!manager)return fail("仅主管及超级管理员可执行该操作",403);
  if(["send_repair","damage_repair","damage_to_repair"].includes(action)&&!manager)return fail("仅主管及超级管理员可执行该操作",403);

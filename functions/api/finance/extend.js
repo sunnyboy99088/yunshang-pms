@@ -1,4 +1,5 @@
 import { jsonResp, getAuthenticatedUser } from "../../_auth.js";
+import { getActiveShift } from "../../_shift.js";
 function hotelNow(){const p=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Shanghai",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).formatToParts(new Date());const v=Object.fromEntries(p.map(x=>[x.type,x.value]));return {date:`${v.year}-${v.month}-${v.day}`,time:`${v.hour}:${v.minute}:${v.second}`};}
 const money=n=>Math.round((Number(n)+Number.EPSILON)*100)/100;
 const fail=(error,status=400)=>jsonResp({ok:false,error},status);
@@ -18,7 +19,7 @@ export async function onRequestPost(context){
  if(!stay.checkoutTime||!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(stay.checkoutTime))return fail("原退房时间异常",409);
  const days=Math.trunc(Number(body?.days));if(!Number.isInteger(days)||days<1||days>30)return fail("续住天数必须为1至30天");
  const now=hotelNow(),createdAt=`${now.date} ${now.time}`;
- const shift=await db.prepare("SELECT shift_name,business_date,status FROM pms_active_shift WHERE id=1").first();
+ const shift=await getActiveShift(db, user);
  if(!shift||shift.status!=="open")return fail("当前班次未处于营业状态，可能正在等待交班审核，暂不能办理续住",409);
  let channel="",fee=0,stdFee=0,order=null;
  if(mode==="offline"){

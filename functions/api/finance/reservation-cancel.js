@@ -1,4 +1,5 @@
 import { jsonResp, getAuthenticatedUser } from "../../_auth.js";
+import { getActiveShift } from "../../_shift.js";
 
 function hotelNow() {
   const parts = new Intl.DateTimeFormat("en-CA", {
@@ -37,7 +38,7 @@ export async function onRequestPost(context) {
   const createdAt = `${now.date} ${now.time}`;
   let shift = null;
   if (needsRefundLedger) {
-    shift = await db.prepare("SELECT shift_name,business_date,status FROM pms_active_shift WHERE id=1").first();
+    shift = await getActiveShift(db, user);
     if (!shift || shift.status !== "open") return fail("取消预订涉及预收款退款，但当前班次未处于营业状态或正在等待交班审核", 409);
   }
   const ledgerId = needsRefundLedger ? `L${crypto.randomUUID().replace(/-/g, "")}` : "";

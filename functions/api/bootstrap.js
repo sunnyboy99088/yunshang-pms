@@ -486,13 +486,7 @@ export async function onRequestPost(context) {
       return jsonResp({ ok: false, conflict: true, error: "数据已被其他电脑更新。为避免覆盖新数据，请刷新页面后重新操作。", version: serverVersion }, 409);
     }
 
-    // 当前营业班次由 pms_active_shift / shift-context / handover API 管理，任何角色都不能借 bootstrap 改写。
-    const shiftCfg = await db.prepare("SELECT cfg_value FROM system_config WHERE cfg_key='currentShiftName'").first();
-    let serverShiftName = "白班";
-    if (shiftCfg?.cfg_value) { try { serverShiftName = String(JSON.parse(shiftCfg.cfg_value)); } catch { serverShiftName = String(shiftCfg.cfg_value); } }
-    if (String(st.currentShiftName || "白班") !== serverShiftName) {
-      return jsonResp({ ok:false, error:"营业班次由服务端班次/交接班接口管理，不能通过全量同步修改。" }, 403);
-    }
+    // 班次由程序按北京时间自动计算，不允许全量状态同步写入班次配置。
 
     // 服务端权限校验：前端隐藏按钮不是安全边界。非 admin 角色只能提交被明确授权的变更。
     if (user.role !== "admin") {
@@ -605,7 +599,6 @@ export async function onRequestPost(context) {
 
     statements.push(
       db.prepare("INSERT OR REPLACE INTO system_config (cfg_key, cfg_value, updated_at) VALUES (?1, ?2, ?3)")
-        .bind("currentShiftName", JSON.stringify(st.currentShiftName || "白班"), nowStr),
       db.prepare("INSERT OR REPLACE INTO system_config (cfg_key, cfg_value, updated_at) VALUES (?1, ?2, ?3)")
         .bind("currentCashier", JSON.stringify(st.currentCashier || "张悦"), nowStr),
       db.prepare("INSERT OR REPLACE INTO system_config (cfg_key, cfg_value, updated_at) VALUES (?1, ?2, ?3)")
