@@ -195,8 +195,8 @@ export async function onRequestPost({ request, env }) {
       return jsonResponse({ ok: false, error: "请求体不是合法 JSON" }, 400, corsHeaders);
     }
 
-    const key = request.headers.get("X-Meituan-Sync-Key") || body?.syncKey || "";
-    const expected = env?.MEITUAN_SYNC_KEY || env?.SYNC_KEY || "";
+    const key = request.headers.get("X-Meituan-Sync-Key") || "";
+    const expected = env?.MEITUAN_SYNC_KEY || "";
     if (!expected || key !== expected) {
       return jsonResponse({ ok: false, error: "密钥校验失败 (401)" }, 401, corsHeaders);
     }
@@ -285,6 +285,9 @@ export async function onRequestPost({ request, env }) {
       )
     );
 
+    const version = String(Date.now());
+    statements.push(db.prepare("INSERT INTO system_config(cfg_key,cfg_value,updated_at) VALUES('syncVersion',?1,?2) ON CONFLICT(cfg_key) DO UPDATE SET cfg_value=excluded.cfg_value,updated_at=excluded.updated_at")
+      .bind(JSON.stringify(version), nowStr));
     await db.batch(statements);
 
     return jsonResponse(
@@ -292,6 +295,7 @@ export async function onRequestPost({ request, env }) {
         ok: true,
         syncedCount: rows.length,
         orderNos: rows.map((r) => r.order_no),
+        version,
       },
       200,
       corsHeaders

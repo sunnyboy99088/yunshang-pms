@@ -1,0 +1,172 @@
+(() => {
+  if (window.__mtDirectDbTimer) {
+    clearInterval(window.__mtDirectDbTimer);
+  }
+
+  const INTERVAL_MS = 3 * 60 * 1000; // 每 3 分钟自动同步一次
+  const TARGET_URL = "https://yunshang-pms.pages.dev/api/sync/meituan";
+  const SYNC_KEY = "REPLACE_WITH_MEITUAN_SYNC_SECRET"; // 替换为 Cloudflare Pages Secret：MEITUAN_SYNC_KEY
+  const PAGE_LIMIT = 50;
+
+  let lastOrderSignature = "";
+
+  function buildMtApiUrl(offset = 0) {
+    const now = new Date();
+    // 往前多取 10 天（覆盖近期状态变更/取消/退款），往后取 365 天（覆盖未来预订）
+    const start = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate() - 10,
+      0,
+      0,
+      0,
+      0
+    ).getTime();
+    const end = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate() + 365,
+      23,
+      59,
+      59,
+      999
+    ).getTime();
+
+    const params = new URLSearchParams({
+      partnerId: "",
+      poiId: "0",
+      startTime: String(start),
+      endTime: String(end),
+      filter: "ALL",
+      invoiceMark: "0",
+      offset: String(offset),
+      memberMark: "0",
+      limit: String(PAGE_LIMIT),
+      checkInName: "",
+      orderStatus: "",
+      hkbMark: "0",
+      orderType: "4,7",
+      phone: "",
+      roomIds: "",
+      searchTimeType: "2",
+      sortField: "2",
+      sortType: "2",
+      zlPois: "",
+      bizTag: "0",
+      yodaReady: "h5",
+      csecplatform: "4",
+      csecversion: "4.3.0",
+      _mtsi_eb_u: "21415676",
+      _mtsi_eb_p: "4515864",
+      optimus_uuid: "4515864",
+      optimus_risk_level: "71",
+      optimus_code: "10",
+      login_type: "unknown",
+    });
+
+    return `https://eb.meituan.com/api/v1/ebooking/orders?${params.toString()}`;
+  }
+
+  function buildOrdersSignature(results) {
+    const normalized = results
+      .map((o) => ({
+        orderId: String(o?.orderId || "").trim(),
+        status: String(o?.status || "").trim(),
+        label: String(o?.orderDisplayLabel || "").trim(),
+        roomName: String(o?.roomName || "").trim(),
+        checkInDate: o?.checkInDate ?? o?.checkInDateString ?? "",
+        checkOutDate: o?.checkOutDate ?? o?.checkOutDateString ?? "",
+        price: o?.realFloorPrice ?? o?.floorPrice ?? o?.price ?? 0,
+        roomCount: o?.roomCount ?? 0,
+        totalRN: o?.partRefundInfo?.totalRoomNightCount ?? 0,
+        refundRN: o?.partRefundInfo?.totalRefundRoomRightCount ?? 0,
+        guests: Array.isArray(o?.guests) ? o.guests.map((g) => g?.name || "") : [],
+      }))
+      .sort((a, b) => a.orderId.localeCompare(b.orderId));
+
+    return JSON.stringify(normalized);
+  }
+
+  async function pullAllOrders() {
+    const all = [];
+    let offset = 0;
+
+    while (true) {
+      const r = await fetch(buildMtApiUrl(offset), {
+        method: "GET",
+        credentials: "include",
+        headers: {
+          Accept: "application/json",
+          "X-Requested-With": "XMLHttpRequest",
+        },
+      });
+
+      if (!r.ok) {
+        return { ok: false, error: `美团接口状态异常 ${r.status}`, results: [] };
+      }
+
+      const json = await r.json();
+      const batch = json?.data?.results;
+      if (!Array.isArray(batch)) {
+        return { ok: false, error: "未拿到 data.results（可能需重新登录美团）", results: [] };
+      }
+
+      all.push(...batch);
+
+      if (batch.length < PAGE_LIMIT || all.length >= 200) {
+        break;
+      }
+      offset += PAGE_LIMIT;
+    }
+
+    return { ok: true, results: all };
+  }
+
+  async function syncOnce() {
+    const t = new Date().toLocaleTimeString("zh-CN", { hour12: false });
+    try {
+      const pulled = await pullAllOrders();
+      if (!pulled.ok) {
+        console.warn(`[美团入库 ${t}] ${pulled.error}，跳过`);
+        return;
+      }
+
+      const results = pulled.results;
+      const nextSignature = buildOrdersSignature(results);
+      if (nextSignature === lastOrderSignature) {
+        console.log(`[美团入库 ${t}] 订单无变化（共 ${results.length} 条），跳过写入 D1`);
+        return;
+      }
+
+      // 用 text/plain 避免浏览器对跨域自定义头触发 OPTIONS 预检，后端同时支持 Header 和 body.syncKey 校验
+      const pushRes = await fetch(TARGET_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "text/plain;charset=UTF-8",
+        },
+        body: JSON.stringify({
+          syncKey: SYNC_KEY,
+          results,
+        }),
+      });
+
+      const pushJson = await pushRes.json().catch(() => ({}));
+      if (pushRes.ok && pushJson.ok) {
+        lastOrderSignature = nextSignature;
+        console.log(
+          `[美团入库 ${t}] 同步成功！共拉取 ${results.length} 条，写入/更新 ${pushJson.syncedCount ?? results.length} 条到 D1`
+        );
+      } else {
+        console.warn(`[美团入库 ${t}] 写入失败（状态 ${pushRes.status}）:`, pushJson);
+      }
+    } catch (e) {
+      console.error(`[美团入库 ${t}] 运行报错:`, e);
+    }
+  }
+
+  syncOnce();
+  window.__mtDirectDbTimer = setInterval(syncOnce, INTERVAL_MS);
+  console.log(
+    "已启动美团订单自动同步（每 3 分钟检查一次）。如需停止，请输入：clearInterval(window.__mtDirectDbTimer)"
+  );
+})();

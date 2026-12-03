@@ -43,7 +43,7 @@ export async function hashPassword(password, saltHex) {
   return bufToHex(derived);
 }
 
-// 首次部署且 users 表为空时，自动在 D1 数据库初始化 1 个管理员账号与 1 个普通收银员账号
+// 首次部署且 users 表为空时，自动在 D1 数据库初始化 1 个超级管理员账号与 1 个 Cashier 收银员账号
 export async function ensureSeedUsers(db) {
   const countRow = await db.prepare("SELECT COUNT(*) AS cnt FROM users").first();
   if (countRow && countRow.cnt > 0) return;
@@ -90,7 +90,9 @@ export async function getAuthenticatedUser(context) {
      WHERE s.token = ?1`
   ).bind(token).first();
 
-  if (!row || !row.enabled || row.expires_at < nowMs) {
+  if (!row || !row.enabled || Number(row.expires_at) <= nowMs) {
+    // 清理当前过期/失效会话；每次鉴权不做全表清理，避免给业务请求增加额外负担。
+    await db.prepare("DELETE FROM user_sessions WHERE token=?1").bind(token).run().catch(() => {});
     return null;
   }
 

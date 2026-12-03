@@ -10,7 +10,7 @@ export async function onRequestPost(context) {
     return jsonResp(
       { ok: true },
       200,
-      { "Set-Cookie": "pms_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0" }
+      { "Set-Cookie": "pms_session=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0" }
     );
   } catch (err) {
     return jsonResp({ ok: false, error: err.message }, 500);

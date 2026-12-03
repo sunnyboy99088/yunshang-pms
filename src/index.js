@@ -3,6 +3,7 @@ import { onRequestGet as meGet } from "../functions/api/auth/me.js";
 import { onRequestPost as logoutPost } from "../functions/api/auth/logout.js";
 import { onRequestGet as usersGet, onRequestPost as usersPost } from "../functions/api/users.js";
 import { onRequestGet as bootstrapGet, onRequestPost as bootstrapPost } from "../functions/api/bootstrap.js";
+import { onRequestGet as platformsGet, onRequestPost as platformsPost } from "../functions/api/platforms.js";
 
 function methodNotAllowed() {
   return new Response(JSON.stringify({ ok: false, error: "不支持的请求方法" }), {
@@ -32,6 +33,12 @@ async function dispatchApi(pathname, context) {
   if (pathname === "/api/users") {
     if (method === "GET") return await usersGet(context);
     if (method === "POST") return await usersPost(context);
+    return methodNotAllowed();
+  }
+
+  if (pathname === "/api/platforms") {
+    if (method === "GET") return await platformsGet(context);
+    if (method === "POST") return await platformsPost(context);
     return methodNotAllowed();
   }
 

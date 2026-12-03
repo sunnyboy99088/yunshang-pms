@@ -959,7 +959,7 @@
     </div>
 
     <div class="alert-box alert-info" style="margin-bottom:14px;">
-      请输入已授权的收银员或管理员账号与密码登录。
+      请输入已授权的 Cashier（收银员）、director（主管）或 admin（超级管理员）账号与密码登录。
     </div>
 
     <div class="form-grid" style="grid-template-columns:1fr;margin-bottom:16px;">
@@ -1063,10 +1063,11 @@
         </button>
       </div>
       <div class="topbar-right">
+        <span class="badge badge-free" id="topbarShiftBadge" style="font-size:12px;padding:6px 10px;white-space:nowrap;">正在读取班次…</span>
         <span style="font-size:12px;color:#64748B;">当前时间：<strong id="realtime-clock" style="color:#0F172A;"></strong></span>
         <div class="role-switch" style="padding:3px 10px;align-items:center;gap:6px;">
           <span class="badge badge-occupied" id="topbarRoleBadge">收银员</span>
-          <strong style="font-size:12.5px;color:#0F172A;" id="topbarUserDisplay">未登录</strong>
+          <strong style="font-size:12.5px;color:#0F172A;" id="topbarUserDisplay">未登录</strong><button class="btn-secondary btn-sm" onclick="changeOwnPassword()">修改密码</button>
         </div>
         <button class="btn-secondary btn-sm" onclick="logoutToLogin()">退出</button>
       </div>
@@ -1143,7 +1144,7 @@
               </select>
             </div>
             <div class="form-group" id="statDateWrap">
-              <label class="form-label">选择日期</label>
+              <label class="form-label">选择日期（按班次查询时也需指定营业日）</label>
               <input type="date" id="statDateInput" onchange="renderStatsPage()">
             </div>
             <div class="form-group" id="statMonthWrap" style="display:none;">
@@ -1154,7 +1155,7 @@
               <label class="form-label">选择班次</label>
               <select id="statShiftSelect" onchange="renderStatsPage()">
                 <option value="ALL">全部班次</option>
-                <option value="早班">早班 (09:00-21:00)</option>
+                <option value="白班">白班 (09:00-21:00)</option>
                 <option value="夜班">夜班 (21:00-09:00)</option>
               </select>
             </div>
@@ -1645,7 +1646,7 @@
 <div class="modal-backdrop" id="addPeriModal">
   <div class="modal-box" style="max-width:490px;">
     <div class="modal-header">
-      <span>新增外设入库（仅管理员）</span>
+      <span>新增外设入库（Cashier、director、admin）</span>
       <button class="modal-close" onclick="closeModal('addPeriModal')">×</button>
     </div>
     <div class="modal-body">
@@ -1699,7 +1700,7 @@
 <div class="modal-backdrop" id="adjustStockModal">
   <div class="modal-box" style="max-width:450px;">
     <div class="modal-header">
-      <span id="adjStockTitle">调整外设库存（仅管理员）</span>
+      <span id="adjStockTitle">调整外设库存（仅超级管理员）</span>
       <button class="modal-close" onclick="closeModal('adjustStockModal')">×</button>
     </div>
     <div class="modal-body">
@@ -1733,11 +1734,11 @@
   </div>
 </div>
 
-<!-- ==================== 弹窗9：送售后维修 ==================== -->
+<!-- ==================== 弹窗9：送返厂维修 ==================== -->
 <div class="modal-backdrop" id="sendRepairModal">
   <div class="modal-box" style="max-width:480px;">
     <div class="modal-header">
-      <span id="sendRepairTitle">送售后维修（仅管理员）</span>
+      <span id="sendRepairTitle">送返厂维修（主管及超级管理员）</span>
       <button class="modal-close" onclick="closeModal('sendRepairModal')">×</button>
     </div>
     <div class="modal-body">
@@ -1757,7 +1758,7 @@
         </div>
         <div class="form-group">
           <label class="form-label">售后联系人或售后地址 *</label>
-          <input type="text" id="sendRepairContact" placeholder="必填：如：XX市高新区售后维修中心3楼">
+          <input type="text" id="sendRepairContact" placeholder="必填：如：XX市高新区返厂维修中心3楼">
         </div>
         <div class="form-group">
           <label class="form-label">联系电话 *</label>
@@ -1767,16 +1768,16 @@
     </div>
     <div class="modal-footer">
       <button class="btn-secondary" onclick="closeModal('sendRepairModal')">取消</button>
-      <button class="btn-warning" onclick="submitSendRepair()">确认送售后维修</button>
+      <button class="btn-warning" onclick="submitSendRepair()">确认送返厂维修</button>
     </div>
   </div>
 </div>
 
-<!-- ==================== 弹窗10：售后返修确认 ==================== -->
+<!-- ==================== 弹窗10：返厂维修确认 ==================== -->
 <div class="modal-backdrop" id="finishRepairModal">
   <div class="modal-box" style="max-width:460px;">
     <div class="modal-header">
-      <span>售后返修结果确认（仅管理员）</span>
+      <span>返厂维修结果确认（主管及超级管理员）</span>
       <button class="modal-close" onclick="closeModal('finishRepairModal')">×</button>
     </div>
     <div class="modal-body">
@@ -1935,11 +1936,11 @@
   </div>
 </div>
 
-<!-- ==================== 弹窗15：报损转返售后维修 ==================== -->
+<!-- ==================== 弹窗15：报损转返厂维修 ==================== -->
 <div class="modal-backdrop" id="damageToFactoryModal">
   <div class="modal-box" style="max-width:460px;">
     <div class="modal-header">
-      <span>报损转返售后维修</span>
+      <span>报损转返厂维修</span>
       <button class="modal-close" onclick="closeModal('damageToFactoryModal')">×</button>
     </div>
     <div class="modal-body">
@@ -1961,7 +1962,7 @@
     </div>
     <div class="modal-footer">
       <button class="btn-secondary" onclick="closeModal('damageToFactoryModal')">取消</button>
-      <button class="btn-warning" onclick="submitDamageToFactoryRepair()">确认转入返售后维修</button>
+      <button class="btn-warning" onclick="submitDamageToFactoryRepair()">确认转入返返厂维修</button>
     </div>
   </div>
 </div>
@@ -1970,7 +1971,7 @@
 <div class="modal-backdrop" id="editPeriModal">
   <div class="modal-box" style="max-width:480px;">
     <div class="modal-header">
-      <span>修改外设信息（仅管理员）</span>
+      <span>修改外设信息</span>
       <button class="modal-close" onclick="closeModal('editPeriModal')">×</button>
     </div>
     <div class="modal-body">
@@ -2219,6 +2220,7 @@ let state = {
   isLoggedIn: false,
   role: 'cashier',
   currentUserLabel: '收银员：张悦',
+  currentUserId: '',
   currentPage: 'rooms',
   roomFilter: 'ALL',
   periCategoryFilter: 'ALL',
@@ -2230,7 +2232,7 @@ let state = {
   periFlowPageSize: 10,
   periBorrowPage: 1,
   periStockPage: 1,
-  currentShiftName: '早班',
+  currentShiftName: '白班',
   currentCashier: '张悦',
   policeAuto: {
     enabled: true,
@@ -2240,18 +2242,8 @@ let state = {
     portalUrl: 'https://web.ynhotel.net/room'
   },
   policeWebRegistry: {},
-  offlineChannels: [
-    { id: 'wx', name: '微信收款码', enabled: true },
-    { id: 'ali', name: '支付宝收款码', enabled: true },
-    { id: 'cash', name: '现金', enabled: true },
-    { id: 'pos', name: 'POS刷卡/银行卡', enabled: true }
-  ],
-  otaPlatforms: [
-    { id: 'douyin', name: '抖音来客', enabled: true },
-    { id: 'meituan', name: '美团', enabled: true },
-    { id: 'ctrip', name: '携程', enabled: true },
-    { id: 'amap', name: '高德酒店', enabled: true }
-  ],
+  offlineChannels: [],
+  otaPlatforms: [],
   peripheralCategories: ['鼠标', '键盘', '耳机', '手柄', '麦克风', '外设配件'],
   peripherals: buildInitialPeripherals(),
   damageList: [],
@@ -2308,6 +2300,27 @@ function formatFullDateTimeStr(rawTime) {
   return s;
 }
 
+async function refreshPeripheralServerState() {
+  const response = await fetch('/api/bootstrap', { cache: 'no-store' });
+  const data = await response.json();
+  if (!response.ok || !data.ok || !data.state) throw new Error(data.error || '刷新外设数据失败');
+  Object.assign(state, data.state); reconcileAllPeripherals(); return data.state;
+}
+
+async function callPeripheralServerAction(payload) {
+  if (window.__pmsPeripheralActionBusy) throw new Error('上一笔外设操作仍在处理中，请稍候');
+  window.__pmsPeripheralActionBusy = true;
+  let response;
+  try { response = await fetch('/api/peripherals/action', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ...payload, idempotencyKey: payload.idempotencyKey || ('PI' + crypto.randomUUID().replace(/-/g, '')) })
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || !data.ok) throw new Error(data.error || '外设服务端操作失败');
+  return data;
+  } finally { window.__pmsPeripheralActionBusy = false; }
+}
+
 // ==================== 外设库存守恒计算 ====================
 function getLiveBorrowedQtyForPeri(periId) {
   let sum = 0;
@@ -2335,7 +2348,7 @@ function getLiveRepairQtyForPeri(periId) {
 function getLiveDamagedQtyForPeri(periId) {
   let sum = 0;
   state.damageList.forEach(d => {
-    if (d.periId === periId && d.status === 'pending') sum += (parseInt(d.qty, 10) || 0);
+    if (d.periId === periId && (!d.status || d.status === 'pending')) sum += (parseInt(d.qty, 10) || 0);
   });
   return sum;
 }
@@ -2348,17 +2361,19 @@ function reconcilePeripheralStock(peri) {
   peri.repair = repair;
   peri.damaged = damaged;
 
+  // 不再用在借/维修/报损数量自动抬高总库存；库存异常必须显式暴露，不能静默制造库存。
   const minRequiredTotal = borrowed + repair + damaged;
-  if ((peri.total || 0) < minRequiredTotal) {
-    peri.total = minRequiredTotal;
-  }
-  peri.available = Math.max(0, peri.total - borrowed - repair - damaged);
+  const total = Math.max(0, Number(peri.total) || 0);
+  peri.available = Math.max(0, total - minRequiredTotal);
+  peri.stockMismatch = total < minRequiredTotal;
   return {
-    total: peri.total,
+    total,
     available: peri.available,
     borrowed,
     repair,
-    damaged
+    damaged,
+    mismatch: total < minRequiredTotal,
+    shortage: Math.max(0, minRequiredTotal - total)
   };
 }
 
@@ -2391,11 +2406,13 @@ async function handleLoginSubmit() {
       return;
     }
     state.role = data.user.role;
-    const rolePrefix = data.user.role === 'admin' ? '管理员' : '收银员';
+    state.currentUserId = data.user.id || '';
+    const rolePrefix = roleDisplayName(data.user.role);
     state.currentUserLabel = `${rolePrefix}：${data.user.displayName}`;
     if (data.user.role === 'cashier') {
       state.currentCashier = data.user.displayName;
     }
+    state.isLoggedIn = true;
     document.getElementById('loginPasswordInput').value = '';
     await initCloudDatabaseSync();
     enterMainSystem();
@@ -2433,23 +2450,47 @@ function setRole() {
   showToast('当前为真实数据库鉴权模式，如需切换身份请退出后使用对应账号登录', 'warn');
 }
 
+// 统一角色权限判断：admin 全权；director 仅获得明确授予的管理权限。
+function isAdminRole() { return state.role === 'admin'; }
+function isDirectorRole() { return state.role === 'director'; }
+function canManageRoomComputer() { return isAdminRole() || isDirectorRole(); }
+function canManagePeripheralRepair() { return isAdminRole() || isDirectorRole(); }
+function canAddPeripheral() { return isAdminRole() || isDirectorRole() || state.role === 'cashier'; }
+function roleDisplayName(role) { return role === 'admin' ? '超级管理员' : role === 'director' ? '主管' : '收银员'; }
+
 function syncRoleUi() {
   const badge = document.getElementById('topbarRoleBadge');
   const disp = document.getElementById('topbarUserDisplay');
   if (badge) {
-    badge.textContent = state.role === 'admin' ? '管理员权限' : '收银员权限';
-    badge.className = state.role === 'admin' ? 'badge badge-overdue' : 'badge badge-occupied';
+    badge.textContent = `${roleDisplayName(state.role)}权限`;
+    badge.className = state.role === 'admin' ? 'badge badge-overdue' : state.role === 'director' ? 'badge badge-soon' : 'badge badge-occupied';
   }
   if (disp) {
     disp.textContent = state.currentUserLabel || '未登录';
   }
+  const pageAccess = { settings: ['admin','director'], pricing: ['admin'], roomManage: ['admin','director'], audit: ['admin','director'], stats: ['admin','director','cashier'] };
+  document.querySelectorAll('.nav-item[data-page], .m-nav-btn[data-page]').forEach(el => {
+    const page = el.dataset.page;
+    el.style.display = !pageAccess[page] || pageAccess[page].includes(state.role) ? '' : 'none';
+  });
+}
+
+async function changeOwnPassword() {
+  const pwd = prompt('请输入新密码（至少6位）');
+  if (pwd === null) return;
+  if (pwd.length < 6) { showToast('新密码至少需要6位', 'error'); return; }
+  const res = await fetch('/api/users', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({action:'reset_password', id:state.currentUserId, newPassword:pwd}) });
+  const data = await res.json();
+  if (!res.ok || !data.ok) { showToast(data.error || '修改密码失败', 'error'); return; }
+  await fetch('/api/auth/logout', { method:'POST' });
+  state.isLoggedIn = false; location.reload();
 }
 
 async function loadAndRenderDbUsers() {
   const tbody = document.getElementById('settingsUsersTableBody');
   if (!tbody) return;
-  if (state.role !== 'admin') {
-    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#64748B;">仅管理员账号可查看与管理员工登录账号</td></tr>';
+  if (!['admin','director'].includes(state.role)) {
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#64748B;">无权查看员工账号</td></tr>'; 
     return;
   }
   try {
@@ -2459,22 +2500,22 @@ async function loadAndRenderDbUsers() {
       tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:#DC2626;">${data?.error || '加载账号列表失败'}</td></tr>`;
       return;
     }
+    const canEditAccounts = state.role === 'admin';
     tbody.innerHTML = (data.users || []).map(u => `
       <tr>
         <td><strong>${u.username}</strong></td>
-        <td><input type="text" id="dbUserDisp_${u.id}" value="${u.displayName}" style="max-width:130px;height:34px !important;line-height:32px !important;font-size:13px !important;"></td>
+        <td>${canEditAccounts ? `<input type="text" id="dbUserDisp_${u.id}" value="${u.displayName}" style="max-width:130px;height:34px !important;line-height:32px !important;font-size:13px !important;">` : u.displayName}</td>
         <td>
-          <select id="dbUserRole_${u.id}" style="max-width:145px;height:34px !important;line-height:32px !important;font-size:13px !important;">
-            <option value="cashier" ${u.role === 'cashier' ? 'selected' : ''}>普通收银员</option>
-            <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>管理员</option>
+          <select id="dbUserRole_${u.id}" ${canEditAccounts ? "" : "disabled"} style="max-width:145px;height:34px !important;line-height:32px !important;font-size:13px !important;">
+            <option value="cashier" ${u.role === 'cashier' ? 'selected' : ''}>Cashier（收银员）</option>
+            <option value="director" ${u.role === 'director' ? 'selected' : ''}>director（主管）</option>
+            <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>admin（超级管理员）</option>
           </select>
         </td>
         <td><span class="badge ${u.enabled ? 'badge-free' : 'badge-cleaning'}">${u.enabled ? '正常启用' : '已停用'}</span></td>
-        <td><input type="password" id="dbUserPwd_${u.id}" placeholder="留空则不改密码" style="max-width:150px;height:34px !important;line-height:32px !important;font-size:13px !important;"></td>
+        <td>${canEditAccounts ? `<input type="password" id="dbUserPwd_${u.id}" placeholder="留空则不改密码" style="max-width:150px;height:34px !important;line-height:32px !important;font-size:13px !important;">` : ((u.role === "cashier" || u.id === state.currentUserId) ? `<button class="btn-amber-soft btn-sm" onclick="resetDbUserPassword('${u.id}', '${u.username}')">重置密码</button>` : "—")}</td>
         <td style="display:flex;gap:6px;flex-wrap:wrap;">
-          <button type="button" class="btn-indigo-soft btn-sm" onclick="updateDbUser('${u.id}')">保存</button>
-          <button type="button" class="btn-amber-soft btn-sm" onclick="toggleDbUserEnabled('${u.id}', ${u.enabled ? 0 : 1})">${u.enabled ? '停用' : '启用'}</button>
-          <button type="button" class="btn-danger btn-sm" onclick="deleteDbUser('${u.id}', '${u.username}')">删除</button>
+          ${canEditAccounts ? `<button type="button" class="btn-indigo-soft btn-sm" onclick="updateDbUser('${u.id}')">保存</button><button type="button" class="btn-amber-soft btn-sm" onclick="toggleDbUserEnabled('${u.id}', ${u.enabled ? 0 : 1})">${u.enabled ? '停用' : '启用'}</button><button type="button" class="btn-danger btn-sm" onclick="deleteDbUser('${u.id}', '${u.username}')">删除</button>` : '只读账号信息'}
         </td>
       </tr>
     `).join('');
@@ -2484,10 +2525,10 @@ async function loadAndRenderDbUsers() {
 }
 
 async function submitCreateDbUser() {
-  if (state.role !== 'admin') return;
+  if (!['admin','director'].includes(state.role)) return;
   const username = document.getElementById('newAccountUsername').value.trim();
   const displayName = document.getElementById('newAccountDisplayName').value.trim();
-  const role = document.getElementById('newAccountRole').value;
+  const role = state.role === 'director' ? 'cashier' : document.getElementById('newAccountRole').value;
   const password = document.getElementById('newAccountPassword').value;
   if (!username || !displayName || !password) {
     showToast('请完整填写新账号、姓名和初始密码', 'error');
@@ -2510,7 +2551,19 @@ async function submitCreateDbUser() {
   loadAndRenderDbUsers();
 }
 
+async function resetDbUserPassword(userId, username) {
+  if (!['admin','director'].includes(state.role)) return;
+  const pwd = prompt(`请输入员工【${username}】的新密码（至少6位）`);
+  if (pwd === null) return;
+  if (pwd.length < 6) { showToast('新密码至少需要6位', 'error'); return; }
+  const res = await fetch('/api/users', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({action:'reset_password', id:userId, newPassword:pwd}) });
+  const data = await res.json();
+  if (!res.ok || !data.ok) { showToast(data.error || '重置密码失败', 'error'); return; }
+  showToast(`员工【${username}】密码已重置，原登录会话已失效`, 'success');
+}
+
 async function updateDbUser(userId) {
+  if (state.role !== 'admin') return;
   const displayName = document.getElementById('dbUserDisp_' + userId).value.trim();
   const role = document.getElementById('dbUserRole_' + userId).value;
   const newPassword = document.getElementById('dbUserPwd_' + userId).value;
@@ -2530,6 +2583,7 @@ async function updateDbUser(userId) {
 }
 
 async function toggleDbUserEnabled(userId, enabledVal) {
+  if (state.role !== 'admin') return;
   const res = await fetch('/api/users', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -2545,6 +2599,7 @@ async function toggleDbUserEnabled(userId, enabledVal) {
 }
 
 async function deleteDbUser(userId, username) {
+  if (state.role !== 'admin') return;
   const res = await fetch('/api/users', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -2811,6 +2866,8 @@ function getChannelBadgeClass(ch) {
 }
 
 function switchPage(page) {
+  const allowed = { settings:['admin','director'], pricing:['admin'], roomManage:['admin','director'], audit:['admin','director'], stats:['admin','director','cashier'] };
+  if (allowed[page] && !allowed[page].includes(state.role)) { showToast('当前角色无权访问此页面', 'error'); return; }
   hidePeriZoom();
   state.currentPage = page;
   document.querySelectorAll('.page-section').forEach(s => s.classList.remove('active'));
@@ -3137,62 +3194,49 @@ function setRoomFilter(key) {
   renderRoomsPage();
 }
 
-function finishCleaning(roomId) {
+async function finishCleaning(roomId) {
   const room = state.rooms.find(r => r.id === roomId);
-  if (room) {
-    room.status = 'free';
-    showToast(`${roomId}房查房完成，已置为空闲`, 'success');
+  if (!room) return;
+  try {
+    const res = await fetch('/api/rooms', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({action:'finish_cleaning', roomNo:roomId}) });
+    const data = await res.json();
+    if (!res.ok || !data.ok) throw new Error(data.error || '查房状态保存失败');
+    room.status = 'free'; room.stay = null;
+    showToast(`${roomId}房查房完成，已保存为空闲`, 'success');
     renderAll();
-  }
+  } catch (e) { showToast(e.message || '查房状态保存失败', 'error'); }
 }
 
 async function cancelReservation(roomId) {
   const room = state.rooms.find(r => r.id === roomId);
   if (!room || room.status !== 'reserved') return;
-  const s = room.stay;
-
-  if (s && s.orderNo) {
-    const ord = state.onlineOrders.find(o => o.orderNo === s.orderNo);
-    if (ord) ord.reservedRoom = '';
-  }
-
-  // 若预订时收过线下预付款或押金，取消预订时自动生成负向退订流水
-  if (s && s.payMode === 'offline' && ((s.fee || 0) > 0 || (s.deposit || 0) > 0)) {
-    state.ledger.unshift({
-      id: 'L' + Date.now(),
-      date: SYS_TODAY_STR,
-      time: SYS_NOW_STR.slice(11),
-      shift: state.currentShiftName,
-      roomId: room.id,
-      guestName: s.guestName,
-      idCard: s.idCard || '',
-      payMode: 'offline',
-      channel: s.channel || '微信',
-      bizType: 'reserve_cancel',
-      desc: `取消预订退还预收房费¥${s.fee || 0}/押金¥${s.deposit || 0}`,
-      stdFee: 0,
-      fee: -(s.fee || 0),
-      deposit: -(s.deposit || 0),
-      cashier: state.currentCashier,
-      auditStatus: 'pending',
-      locked: false
+  window.__reservationCancelKeys = window.__reservationCancelKeys || {};
+  const idempotencyKey = window.__reservationCancelKeys[roomId] || (window.__reservationCancelKeys[roomId] = 'rc_' + crypto.randomUUID().replace(/-/g, ''));
+  const btns = document.querySelectorAll(`[onclick="cancelReservation('${roomId}')"]`);
+  btns.forEach(b => { b.disabled = true; });
+  try {
+    const response = await fetch('/api/finance/reservation-cancel', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ roomId, idempotencyKey })
     });
-  }
-
-  room.status = 'free';
-  room.stay = null;
-  renderAll();
-
-  if (typeof pushStateToCloudDb === 'function') {
-    try {
-      await pushStateToCloudDb();
-      showToast(`已取消 ${roomId}房 预订并同步至数据库，房态恢复为空闲`, 'info');
-    } catch (err) {
-      console.error('取消预订同步数据库失败:', err);
-      showToast('页面已取消预订，但同步数据库失败，请稍后重试', 'error');
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.ok) throw new Error(data.error || `取消预订失败（HTTP ${response.status}）`);
+    delete window.__reservationCancelKeys[roomId];
+    if (data.ledger) state.ledger.unshift(data.ledger);
+    if (room.stay?.orderNo) {
+      const ord = state.onlineOrders.find(o => o.orderNo === room.stay.orderNo);
+      if (ord) ord.reservedRoom = '';
     }
-  } else {
-    showToast(`已取消 ${roomId}房 预订，房态恢复为空闲`, 'info');
+    room.status = 'free';
+    room.stay = null;
+    await pushStateToCloudDb();
+    renderAll();
+    showToast(`${roomId}房预订已取消${data.ledger ? '，预收款退款流水已由服务端生成' : ''}`, 'success');
+  } catch (err) {
+    console.error('服务端取消预订失败:', err);
+    showToast(err.message || '取消预订失败，请刷新后核对房态', 'error');
+  } finally {
+    btns.forEach(b => { b.disabled = false; });
   }
 }
 
@@ -3227,7 +3271,7 @@ function openReserveModal(presetRoomId = '') {
   const activeOff = state.offlineChannels.filter(c => c.enabled);
   document.getElementById('resChannel').innerHTML = activeOff.length
     ? activeOff.map(c => `<option value="${c.name}">${c.name}</option>`).join('')
-    : '<option value="微信">微信</option>';
+    : '<option value="">暂无启用线下收款渠道</option>';
 
   const activePlats = state.otaPlatforms.filter(p => p.enabled);
   document.getElementById('resOnlinePlatform').innerHTML = activePlats.length
@@ -3439,98 +3483,61 @@ function recalcReserveFee() {
   document.getElementById('resCheckoutTime').value = addDaysStr(arriveDate, days) + ' 14:00';
 }
 
-function submitReservation() {
+async function submitReservation() {
   const roomId = document.getElementById('resRoomId').value;
   const room = state.rooms.find(r => r.id === roomId);
-  if (!room || room.status !== 'free') {
-    showToast('所选房间当前不可预订，请刷新后重试', 'error');
-    return;
-  }
-
+  if (!room || room.status !== 'free') { showToast('所选房间当前不可预订，请刷新后重试', 'error'); return; }
   const guestName = document.getElementById('resGuestName').value.trim();
   const phone = document.getElementById('resGuestPhone').value.trim();
   const idCard = document.getElementById('resGuestIdCard').value.trim().toUpperCase();
-  if (!guestName || !phone) {
-    showToast('请填写预订人姓名和联系电话', 'error');
-    return;
-  }
+  if (!guestName || !phone) { showToast('请填写预订人姓名和联系电话', 'error'); return; }
   if (idCard) {
     const resIdCheck = verifyChineseIdCard18(idCard);
-    if (!resIdCheck.valid) {
-      showToast('预订人身份证号核验未通过：' + resIdCheck.reason, 'error');
-      return;
-    }
+    if (!resIdCheck.valid) { showToast('预订人身份证号核验未通过：' + resIdCheck.reason, 'error'); return; }
   }
-
   const arriveDate = document.getElementById('resArriveDate').value || SYS_TODAY_STR;
   const holdUntil = document.getElementById('resHoldUntil').value;
   const days = Math.max(1, parseInt(document.getElementById('resDays').value, 10) || 1);
-  const checkoutTime = document.getElementById('resCheckoutTime').value;
   const fee = parseFloat(document.getElementById('resPrepaidFee').value) || 0;
   const deposit = parseFloat(document.getElementById('resPrepaidDeposit').value) || 0;
   const remark = document.getElementById('resRemark').value.trim();
-
-  let payMode = 'offline';
-  let channel = document.getElementById('resChannel').value || '微信';
-  let orderNo = '';
-
-  if (__resMode === 'online') {
-    payMode = 'online';
-    channel = document.getElementById('resOnlinePlatform').value;
-    orderNo = document.getElementById('resOnlineOrderSelect').value;
+  const mode = __resMode === 'online' ? 'online' : 'offline';
+  const channel = mode === 'online' ? document.getElementById('resOnlinePlatform').value : document.getElementById('resChannel').value;
+  const orderNo = mode === 'online' ? document.getElementById('resOnlineOrderSelect').value : '';
+  if (!holdUntil) { showToast('请选择预订保留截止时间', 'error'); return; }
+  if (mode === 'offline' && !channel) { showToast('请先在系统设置中添加并启用线下收款渠道', 'error'); return; }
+  if (mode === 'online') {
     const ord = state.onlineOrders.find(o => o.orderNo === orderNo);
-    if (!ord || ord.used) {
-      showToast('请选择有效的未核销线上订单', 'error');
-      return;
-    }
-    ord.reservedRoom = roomId;
+    if (!ord || ord.used || (ord.reservedRoom && ord.reservedRoom !== roomId)) { showToast('请选择有效且未被其他房间预订的线上订单', 'error'); return; }
   }
-
-  room.status = 'reserved';
-  room.stay = {
-    guestName,
-    idCard,
-    phone,
-    payMode,
-    channel,
-    orderNo,
-    stayType: 'day',
-    days,
-    hours: 0,
-    fee,
-    deposit,
-    checkinTime: `${arriveDate}（保留至 ${holdUntil}）`,
-    checkoutTime,
-    remark,
-    peripherals: []
-  };
-
-  // 若预订时已收线下定金/房费或押金，实时记入本班流水
-  if (payMode === 'offline' && (fee > 0 || deposit > 0)) {
-    state.ledger.unshift({
-      id: 'L' + Date.now(),
-      date: SYS_TODAY_STR,
-      time: SYS_NOW_STR.slice(11),
-      shift: state.currentShiftName,
-      roomId: room.id,
-      guestName,
-      idCard,
-      payMode: 'offline',
-      channel,
-      bizType: 'reserve',
-      desc: `预订预收 ${days}天（预抵${arriveDate}）`,
-      stdFee: days * room.defaultDayPrice,
-      fee,
-      deposit,
-      cashier: state.currentCashier,
-      auditStatus: 'pending',
-      locked: false
+  const btn = document.querySelector('#reserveModal .modal-footer button.btn-primary');
+  if (btn) { btn.disabled = true; btn.textContent = '正在提交预订…'; }
+  try {
+    const response = await fetch('/api/finance/reserve', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        idempotencyKey: 'rs_' + crypto.randomUUID().replace(/-/g, ''), roomId,
+        guestName, phone, idCard, payMode: mode, channel, orderNo, platform: channel,
+        arriveDate, holdUntil, days, prepaidFee: fee, prepaidDeposit: deposit, remark
+      })
     });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.ok) throw new Error(data.error || '创建预订失败');
+    room.status = 'reserved'; room.stay = data.stay;
+    if (data.orderNo) {
+      const ord = state.onlineOrders.find(o => o.orderNo === data.orderNo);
+      if (ord) ord.reservedRoom = roomId;
+    }
+    if (data.ledger) state.ledger.unshift(data.ledger);
+    if (data.version) __pmsDbVersion = data.version;
+    closeModal('reserveModal');
+    showToast(`${room.id}房已成功为【${data.stay.guestName}】预订留房（保留至 ${holdUntil}）`, 'success');
+    renderAll();
+  } catch (err) {
+    showToast(err.message || '预订失败，请刷新后重试', 'error');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '确认预订锁房'; }
   }
-
-  closeModal('reserveModal');
-  showToast(`${room.id}房已成功为【${guestName}】预订留房（保留至 ${holdUntil}）`, 'success');
-  renderAll();
 }
 
 function renderCiPeripheralPicker() {
@@ -3808,75 +3815,29 @@ async function submitCheckIn() {
   const idCard = document.getElementById('ciGuestIdCard').value.trim().toUpperCase();
   const phone = document.getElementById('ciGuestPhone').value.trim();
   if (!roomId || !guestName || !idCard || !phone) {
-    showToast('请完整填写房间、入住人姓名、身份证号和电话号码', 'error');
-    return;
+    showToast('请完整填写房间、入住人姓名、身份证号和电话号码', 'error'); return;
   }
   const ciIdCheck = verifyChineseIdCard18(idCard);
-  if (!ciIdCheck.valid) {
-    showToast('入住人身份证真伪核验未通过：' + ciIdCheck.reason, 'error');
-    return;
-  }
-
+  if (!ciIdCheck.valid) { showToast('入住人身份证真伪核验未通过：' + ciIdCheck.reason, 'error'); return; }
   const room = state.rooms.find(r => r.id === roomId);
-  if (!room) {
-    showToast('未找到所选房间，请刷新后重试', 'error');
-    return;
-  }
-
-  const isFromReserved = room.status === 'reserved' && room.stay;
-  const prepaidFee = isFromReserved ? (Number(room.stay.fee) || 0) : 0;
-  const prepaidDeposit = isFromReserved ? (Number(room.stay.deposit) || 0) : 0;
+  if (!room) { showToast('未找到所选房间，请刷新后重试', 'error'); return; }
 
   const mode = state.modalCtx.ciMode;
   const dueDeposit = parseFloat(document.getElementById('ciDeposit').value) || 0;
-  const totalDeposit = prepaidDeposit + dueDeposit;
   const checkoutTime = document.getElementById('ciExpectedCheckout').value;
-
-  let channel = '';
-  let orderNo = '';
-  let stayType = 'day';
-  let days = 1;
-  let hours = 0;
-  let stdFee = room.todayDayPrice;
-  let grossFee = parseFloat(document.getElementById('ciRoomFee').value) || 0;
-  let ledgerFee = grossFee;
-
+  let channel = '', orderNo = '', stayType = 'day', days = 1, hours = 0;
   if (mode === 'offline') {
     channel = document.getElementById('ciOfflineChannel').value;
-    if (!channel || channel === '暂无启用线下渠道') {
-      showToast('当前没有启用的线下收款渠道', 'error');
-      return;
-    }
+    if (!channel || channel === '暂无启用线下渠道') { showToast('当前没有启用的线下收款渠道', 'error'); return; }
     stayType = document.getElementById('ciStayType').value;
-    const maxDays = getEffectiveMaxCheckInDays(room);
-    if (stayType === 'day') {
-      days = Math.max(1, Math.min(maxDays, parseInt(document.getElementById('ciDays').value, 10) || 1));
-      grossFee = days * room.todayDayPrice;
-      stdFee = days * room.defaultDayPrice;
-    } else {
-      days = 0;
-      hours = parseInt(document.getElementById('ciHours').value, 10) || 3;
-      const mult = hours === 3 ? 1 : (hours === 4 ? 1.3 : 1.6);
-      grossFee = Math.round(room.todayHourPrice * mult);
-      stdFee = Math.round(room.defaultHourPrice * mult);
-    }
-    ledgerFee = grossFee - prepaidFee;
+    if (stayType === 'day') days = Math.max(1, Math.min(getEffectiveMaxCheckInDays(room), parseInt(document.getElementById('ciDays').value, 10) || 1));
+    else { days = 0; hours = parseInt(document.getElementById('ciHours').value, 10) || 3; }
   } else {
     channel = document.getElementById('ciOnlinePlatform').value;
     orderNo = document.getElementById('ciOnlineOrderNo').value;
     const ord = state.onlineOrders.find(o => o.orderNo === orderNo);
-    if (!ord || ord.used) {
-      showToast('该线上订单已办理过入住，禁止重复核销', 'error');
-      return;
-    }
-    ord.used = true;
-    ord.usedRoom = roomId;
-    days = ord.days;
-    grossFee = ord.bottomPrice;
-    stdFee = days * room.defaultDayPrice;
-    ledgerFee = ord.bottomPrice;
+    if (!ord || ord.used) { showToast('该线上订单已办理过入住，禁止重复核销', 'error'); return; }
   }
-
   const rentedPeris = [];
   document.querySelectorAll('[data-ci-peri-chk]').forEach(chk => {
     if (!chk.checked) return;
@@ -3884,89 +3845,60 @@ async function submitCheckIn() {
     const qtyInp = document.querySelector(`[data-ci-peri="${periId}"]`);
     const qty = Math.max(1, parseInt(qtyInp?.value, 10) || 1);
     const p = state.peripherals.find(x => x.id === periId);
-    if (p && p.available >= qty) {
-      rentedPeris.push({ periId: p.id, name: p.name, qty, time: SYS_NOW_STR });
+    if (p && p.available >= qty) rentedPeris.push({ periId:p.id, name:p.name, qty });
+  });
+  if (!checkoutTime) { showToast('请选择预计退房时间', 'error'); return; }
+  const submitBtn = document.getElementById('ciSubmitBtn');
+  if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = '正在提交并记账…'; }
+  try {
+    const idempotencyKey = 'ci_' + crypto.randomUUID().replace(/-/g, '');
+    const response = await fetch('/api/finance/checkin', {
+      method: 'POST', headers: { 'Content-Type':'application/json' },
+      body: JSON.stringify({ idempotencyKey, roomId, guestName, idCard, phone, payMode:mode, channel,
+        stayType, days, hours, deposit:dueDeposit, checkoutTime, orderNo, peripherals:rentedPeris })
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.ok) throw new Error(data.error || `入住提交失败（HTTP ${response.status}）`);
+
+    // 服务端已完成房态占用和财务流水写入；前端只应用服务端返回结果，不再自行计算或创建账目。
+    room.status = 'occupied';
+    room.stay = data.stay;
+    room.todayDayPrice = room.defaultDayPrice;
+    room.todayHourPrice = room.defaultHourPrice;
+    room.maxCheckInDays = 1;
+    if (mode === 'online') {
+      const ord = state.onlineOrders.find(o => o.orderNo === orderNo);
+      if (ord) { ord.used = true; ord.usedRoom = roomId; }
+    }
+    rentedPeris.forEach(item => {
+      const p = state.peripherals.find(x => x.id === item.periId);
+      if (p) p.available = Math.max(0, Number(p.available || 0) - item.qty);
       state.peripheralBorrowLogs.unshift({
-        id: 'PB' + Date.now() + '_' + p.id,
-        time: SYS_NOW_STR,
-        targetType: '酒店',
-        targetNo: roomId + '房',
-        guestName,
-        periName: p.name,
-        qty,
-        action: '借出',
-        amount: '0',
-        operator: state.currentUserLabel
+        id:'PB' + Date.now() + '_' + item.periId, time:SYS_NOW_STR, targetType:'酒店', targetNo:roomId + '房',
+        guestName, periName:item.name, qty:item.qty, action:'借出', amount:'0', operator:state.currentUserLabel
+      });
+    });
+    reconcileAllPeripherals();
+    if (data.ledger) {
+      state.ledger.unshift({
+        id:data.ledger.id, date:data.ledger.date, time:data.ledger.time, shift:data.ledger.shift,
+        roomId:data.ledger.roomId, guestName:data.ledger.guestName, idCard:data.ledger.idCard,
+        payMode:data.ledger.payMode, channel:data.ledger.channel, bizType:data.ledger.bizType,
+        desc:data.ledger.desc, stdFee:data.ledger.stdFee, fee:data.ledger.fee, deposit:data.ledger.deposit,
+        cashier:data.ledger.cashier, auditStatus:data.ledger.auditStatus, locked:data.ledger.locked
       });
     }
-  });
-
-  const finalStayFee = grossFee;
-
-  room.status = 'occupied';
-  room.stay = {
-    guestName, idCard, phone,
-    payMode: mode, channel, orderNo,
-    stayType, days, hours,
-    fee: finalStayFee,
-    origDailyPaid: (stayType === 'day' && days > 0) ? Math.round((finalStayFee / days) * 100) / 100 : finalStayFee,
-    deposit: totalDeposit,
-    checkinTime: SYS_NOW_STR, checkoutTime,
-    peripherals: rentedPeris
-  };
-
-  room.todayDayPrice = room.defaultDayPrice;
-  room.todayHourPrice = room.defaultHourPrice;
-  room.maxCheckInDays = 1;
-
-  reconcileAllPeripherals();
-
-  const baseDesc = stayType === 'hour'
-    ? `钟点房 ${hours}小时 (${checkoutTime.slice(11)})`
-    : `全日房 ${days}天`;
-  const deductTag = (prepaidFee > 0 || prepaidDeposit > 0)
-    ? `（预订转入住·已抵扣预收房费¥${prepaidFee}/押金¥${prepaidDeposit}）`
-    : '';
-
-  state.ledger.unshift({
-    id: 'L' + Date.now(),
-    date: SYS_TODAY_STR,
-    time: SYS_NOW_STR.slice(11),
-    shift: state.currentShiftName,
-    roomId,
-    guestName,
-    idCard,
-    payMode: mode,
-    channel,
-    bizType: 'checkin',
-    desc: baseDesc + deductTag,
-    checkoutTime,
-    stdFee: Math.max(0, stdFee - prepaidFee),
-    fee: ledgerFee,
-    deposit: dueDeposit,
-    cashier: state.currentCashier,
-    auditStatus: mode === 'online' ? 'auto_exempt' : 'pending',
-    locked: false
-  });
-
-  const successMsg = (prepaidFee > 0 || prepaidDeposit > 0)
-    ? `${roomId}房预订转入住成功！已抵扣预收房费¥${prepaidFee}、押金¥${prepaidDeposit}`
-    : `${roomId}房办理入住成功！今日房价/钟点房价已恢复默认，最大入住天数恢复为 1`;
-
-  if (typeof pushStateToCloudDb === 'function') {
-    try {
-      await pushStateToCloudDb();
-      closeModal('checkInModal');
-      renderAll();
-      showToast(successMsg, 'success');
-    } catch (err) {
-      console.error('同步入住数据到云端失败:', err);
-      showToast('办理入住未同步到数据库，请检查后重试', 'error');
-    }
-  } else {
-    closeModal('checkInModal');
-    renderAll();
-    showToast(successMsg, 'success');
+    // 入住 API 已在服务端原子完成房态、财务流水、外设库存和审计记录写入。
+    // 这里不能再调用 pushStateToCloudDb()：它会上传整份 PMS 快照并触发大量 D1 校验/写入，
+    // 入住数据会被重复同步，造成首次确认入住明显卡顿。只读取一次服务端最新状态即可。
+    await refreshPeripheralServerState();
+    closeModal('checkInModal'); renderAll();
+    showToast(`${roomId}房办理入住成功！服务端已记账，房费¥${Number(data.fee || 0).toFixed(2)}，押金¥${Number(data.deposit || 0).toFixed(2)}`, 'success');
+  } catch (err) {
+    console.error('服务端入住记账失败:', err);
+    showToast(err.message || '入住未完成，请刷新后核对房态', 'error');
+  } finally {
+    if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = '确认办理入住'; }
   }
 }
 
@@ -4051,45 +3983,18 @@ function setPmPeriCategory(cat) {
   renderPeripheralModalContent();
 }
 
-function handleRoomPeripheralAction(idx, type) {
+async function handleRoomPeripheralAction(idx, type) {
   const room = state.rooms.find(r => r.id === state.modalCtx.pmRoomId);
-  if (!room || !room.stay) return;
-  const item = room.stay.peripherals[idx];
-  if (!item) return;
+  const item = room?.stay?.peripherals?.[idx]; if (!room || !item) return;
   const qty = Math.max(1, Math.min(item.qty, parseInt(document.getElementById('pmActionQty_' + idx)?.value, 10) || 1));
-
   if (type === 'return') {
-    state.peripheralBorrowLogs.unshift({
-      id: 'PB' + Date.now(),
-      time: SYS_NOW_STR,
-      targetType: '酒店',
-      targetNo: room.id + '房',
-      guestName: room.stay.guestName,
-      periName: item.name,
-      qty,
-      action: '归还',
-      amount: 0,
-      operator: state.currentUserLabel
-    });
-    state.periBorrowPage = 1;
-    item.qty -= qty;
-    if (item.qty <= 0) room.stay.peripherals.splice(idx, 1);
-    reconcileAllPeripherals();
-    showToast(`已归还 ${qty} 件【${item.name}】，剩余 ${Math.max(0, item.qty)} 件继续在借`, 'success');
-    renderPeripheralModalContent();
-    renderAll();
+    try {
+      const data = await callPeripheralServerAction({ action: 'room_return', roomId: room.id, periId: item.periId, qty });
+      room.stay = data.room.stay; await refreshPeripheralServerState();
+      showToast(`已归还 ${qty} 件【${item.name}】`, 'success'); renderPeripheralModalContent(); renderAll();
+    } catch (e) { showToast(e.message, 'error'); }
   } else {
-    // [修改] 点报损后不再直接提交，而是弹出强制填写“外设故障说明”的弹窗
-    openPeripheralDamageModal({
-      mode: 'room_modal',
-      roomId: room.id,
-      idx,
-      qty,
-      periId: item.periId,
-      periName: item.name,
-      sourceLabel: `酒店 ${room.id}房`,
-      guestName: room.stay.guestName
-    });
+    openPeripheralDamageModal({ mode: 'room_modal', roomId: room.id, idx, qty, periId: item.periId, periName: item.name, sourceLabel: `酒店 ${room.id}房`, guestName: room.stay.guestName });
   }
 }
 
@@ -4108,237 +4013,43 @@ function openPeripheralDamageModal(ctx) {
 }
 
 // [新增] 校验并提交外设报损（强制故障说明非空校验，写入报损清单与报损流水）
-function submitPeripheralDamageModal() {
-  const ctx = state.modalCtx.pendingDamageCtx;
-  if (!ctx) return;
-
+async function submitPeripheralDamageModal() {
+  const ctx = state.modalCtx.pendingDamageCtx; if (!ctx) return;
   const faultDesc = document.getElementById('periDamageFaultInput').value.trim();
-  if (!faultDesc) {
-    showToast('必须填写外设故障说明，未填写无法提交报损！', 'error');
-    document.getElementById('periDamageFaultInput')?.focus();
-    return;
-  }
-
-  if (ctx.mode === 'room_modal') {
-    const room = state.rooms.find(r => r.id === ctx.roomId);
-    const item = room?.stay?.peripherals?.[ctx.idx];
-    if (!item) { closeModal('peripheralDamageModal'); return; }
-    const actualQty = Math.min(item.qty, ctx.qty);
-
-    state.damageList.unshift({
-      id: 'DMG-' + Date.now().toString().slice(-5),
-      periId: item.periId,
-      periName: item.name,
-      qty: actualQty,
-      faultDesc,
-      sourceLabel: `酒店 ${room.id}房`,
-      guestName: room.stay.guestName,
-      time: SYS_NOW_STR,
-      operator: state.currentUserLabel,
-      status: 'pending',
-      handleNote: ''
-    });
-
-    state.peripheralBorrowLogs.unshift({
-      id: 'PB' + Date.now(),
-      time: SYS_NOW_STR,
-      targetType: '酒店',
-      targetNo: room.id + '房',
-      guestName: room.stay.guestName,
-      periName: item.name,
-      qty: actualQty,
-      action: `损坏报损（不扣押金）· 故障：${faultDesc}`,
-      amount: 0,
-      operator: state.currentUserLabel
-    });
-
-    item.qty -= actualQty;
-    if (item.qty <= 0) room.stay.peripherals.splice(ctx.idx, 1);
-    state.periBorrowPage = 1;
-    reconcileAllPeripherals();
-    closeModal('peripheralDamageModal');
-    showToast(`已登记报损 ${actualQty} 件【${item.name}】（故障：${faultDesc}），已加入外设报损清单`, 'warn');
-    renderPeripheralModalContent();
-    renderAll();
-  } else if (ctx.mode === 'board_key') {
-    const key = ctx.key;
-    if (key.startsWith('hotel_')) {
-      const parts = key.split('_');
-      const roomId = parts[1];
-      const idx = parseInt(parts[2], 10);
-      const room = state.rooms.find(r => r.id === roomId);
-      const item = room?.stay?.peripherals?.[idx];
-      if (!item) { closeModal('peripheralDamageModal'); return; }
-      const actualQty = Math.min(item.qty, ctx.qty);
-
-      state.damageList.unshift({
-        id: 'DMG-' + Date.now().toString().slice(-5),
-        periId: item.periId,
-        periName: item.name,
-        qty: actualQty,
-        faultDesc,
-        sourceLabel: `酒店 ${room.id}房`,
-        guestName: room.stay.guestName,
-        time: SYS_NOW_STR,
-        operator: state.currentUserLabel,
-        status: 'pending',
-        handleNote: ''
-      });
-      state.peripheralBorrowLogs.unshift({
-        id: 'PB' + Date.now(),
-        time: SYS_NOW_STR,
-        targetType: '酒店',
-        targetNo: room.id + '房',
-        guestName: room.stay.guestName,
-        periName: item.name,
-        qty: actualQty,
-        action: `损坏报损（不扣押金）· 故障：${faultDesc}`,
-        amount: 0,
-        operator: state.currentUserLabel
-      });
-      item.qty -= actualQty;
-      if (item.qty <= 0) room.stay.peripherals.splice(idx, 1);
-      state.periBorrowPage = 1;
-      reconcileAllPeripherals();
-      closeModal('peripheralDamageModal');
-      showToast(`已报损 ${room.id}房 ${actualQty} 件【${item.name}】（故障：${faultDesc}）`, 'warn');
-      renderAll();
-    } else if (key.startsWith('cafe_')) {
-      const cfId = key.replace('cafe_', '');
-      const idx = state.cafeRentals.findIndex(c => c.id === cfId);
-      if (idx === -1) { closeModal('peripheralDamageModal'); return; }
-      const cf = state.cafeRentals[idx];
-      const actualQty = Math.min(cf.qty, ctx.qty);
-
-      state.damageList.unshift({
-        id: 'DMG-' + Date.now().toString().slice(-5),
-        periId: cf.periId,
-        periName: cf.periName,
-        qty: actualQty,
-        faultDesc,
-        sourceLabel: `网吧 ${cf.machineNo}机`,
-        guestName: cf.guestName,
-        time: SYS_NOW_STR,
-        operator: state.currentUserLabel,
-        status: 'pending',
-        handleNote: ''
-      });
-      state.peripheralBorrowLogs.unshift({
-        id: 'PB' + Date.now(),
-        time: SYS_NOW_STR,
-        targetType: '网吧',
-        targetNo: cf.machineNo + '机',
-        guestName: cf.guestName,
-        periName: cf.periName,
-        qty: actualQty,
-        action: `损坏报损（不扣押金）· 故障：${faultDesc}`,
-        amount: 0,
-        operator: state.currentUserLabel
-      });
-      cf.qty -= actualQty;
-      if (cf.qty <= 0) state.cafeRentals.splice(idx, 1);
-      state.periBorrowPage = 1;
-      reconcileAllPeripherals();
-      closeModal('peripheralDamageModal');
-      showToast(`已报损网吧 ${cf.machineNo}机 ${actualQty} 件【${cf.periName}】（故障：${faultDesc}）`, 'warn');
-      renderAll();
+  if (!faultDesc) { showToast('必须填写外设故障说明，未填写无法提交报损！', 'error'); document.getElementById('periDamageFaultInput')?.focus(); return; }
+  try {
+    let data;
+    if (ctx.mode === 'room_modal' || (ctx.mode === 'board_key' && String(ctx.key || '').startsWith('hotel_'))) {
+      const roomId = ctx.mode === 'room_modal' ? ctx.roomId : String(ctx.key).split('_')[1];
+      const data = await callPeripheralServerAction({ action: 'room_damage', roomId, periId: ctx.periId, qty: ctx.qty, fault: faultDesc });
+      const room = state.rooms.find(r => r.id === roomId); if (room) room.stay = data.room.stay;
+    } else {
+      const cfId = ctx.mode === 'cafe_rental' ? ctx.cfId : String(ctx.key || '').replace('cafe_', '');
+      const cf = state.cafeRentals.find(x => x.id === cfId);
+      if (!cf) throw new Error('网吧租赁记录已变化，请刷新后重试');
+      data = await callPeripheralServerAction({ action: 'cafe_damage', rentalId: cfId, qty: ctx.qty, fault: faultDesc });
+      if (data.remainingQty <= 0) state.cafeRentals = state.cafeRentals.filter(x => x.id !== cfId);
+      else cf.qty = data.remainingQty;
     }
-  } else if (ctx.mode === 'cafe_rental') {
-    const idx = state.cafeRentals.findIndex(c => c.id === ctx.cfId);
-    if (idx === -1) { closeModal('peripheralDamageModal'); return; }
-    const cf = state.cafeRentals[idx];
-    const actualQty = Math.min(cf.qty, ctx.qty);
-
-    state.damageList.unshift({
-      id: 'DMG-' + Date.now().toString().slice(-5),
-      periId: cf.periId,
-      periName: cf.periName,
-      qty: actualQty,
-      faultDesc,
-      sourceLabel: `网吧 ${cf.machineNo}机`,
-      guestName: cf.guestName,
-      time: SYS_NOW_STR,
-      operator: state.currentUserLabel,
-      status: 'pending',
-      handleNote: ''
-    });
-
-    state.peripheralBorrowLogs.unshift({
-      id: 'PB' + Date.now(),
-      time: SYS_NOW_STR,
-      targetType: '网吧',
-      targetNo: cf.machineNo + '机',
-      guestName: cf.guestName,
-      periName: cf.periName,
-      qty: actualQty,
-      action: `损坏报损（不扣押金）· 故障：${faultDesc}`,
-      amount: 0,
-      operator: state.currentUserLabel
-    });
-
-    cf.qty -= actualQty;
-    if (cf.qty <= 0) state.cafeRentals.splice(idx, 1);
-    state.periBorrowPage = 1;
-    reconcileAllPeripherals();
-    closeModal('peripheralDamageModal');
-    showToast(`网吧 ${cf.machineNo}机已报损 ${actualQty} 件【${cf.periName}】（故障：${faultDesc}）`, 'warn');
-    renderAll();
-  }
+    await refreshPeripheralServerState(); closeModal('peripheralDamageModal'); state.periBorrowPage = 1; reconcileAllPeripherals();
+    showToast(`已登记报损 ${ctx.qty} 件【${ctx.periName}】，已写入服务端报损记录`, 'warn'); renderAll();
+  } catch (e) { showToast(e.message, 'error'); }
 }
 
-function addMultiPeripheralToRoom() {
+async function addMultiPeripheralToRoom() {
   reconcileAllPeripherals();
-  const room = state.rooms.find(r => r.id === state.modalCtx.pmRoomId);
-  if (!room || !room.stay) return;
- // const waiveRent = document.getElementById('pmWaiveRent')?.checked || false;
-
+  const room = state.rooms.find(r => r.id === state.modalCtx.pmRoomId); if (!room || !room.stay) return;
   const checked = Array.from(document.querySelectorAll('[data-pm-multi-chk]:checked'));
-  if (!checked.length) {
-    showToast('请先勾选至少一种要租借的外设', 'warn');
-    return;
-  }
-
-  for (const chk of checked) {
-    const periId = chk.dataset.pmMultiChk;
-    const qtyInp = document.querySelector(`[data-pm-multi-qty="${periId}"]`);
-    const qty = Math.max(1, parseInt(qtyInp?.value, 10) || 1);
-    const inv = state.peripherals.find(p => p.id === periId);
-    if (!inv || !inv.active || inv.available < qty) {
-      showToast(`【${inv ? inv.name : periId}】可借库存不足，请调整数量`, 'error');
-      return;
+  if (!checked.length) { showToast('请先勾选至少一种要租借的外设', 'warn'); return; }
+  try {
+    let total = 0;
+    for (const chk of checked) {
+      const periId = chk.dataset.pmMultiChk, qty = Math.max(1, parseInt(document.querySelector(`[data-pm-multi-qty="${periId}"]`)?.value, 10) || 1);
+      const data = await callPeripheralServerAction({ action: 'room_borrow', roomId: room.id, periId, qty });
+      room.stay = data.room.stay; total += qty;
     }
-  }
-
-  let addedKinds = 0;
-  for (const chk of checked) {
-    const periId = chk.dataset.pmMultiChk;
-    const qtyInp = document.querySelector(`[data-pm-multi-qty="${periId}"]`);
-    const qty = Math.max(1, parseInt(qtyInp?.value, 10) || 1);
-    const inv = state.peripherals.find(p => p.id === periId);
-
-    const existing = room.stay.peripherals.find(x => x.periId === periId);
-    if (existing) existing.qty += qty;
-    else room.stay.peripherals.push({ periId: inv.id, name: inv.name, qty, time: SYS_NOW_STR });
-
-    state.peripheralBorrowLogs.unshift({
-      id: 'PB' + Date.now() + '_' + inv.id,
-      time: SYS_NOW_STR,
-      targetType: '酒店',
-      targetNo: room.id + '房',
-      guestName: room.stay.guestName,
-      periName: inv.name,
-      qty,
-      action: '借出',
-      amount: '0',
-      operator: state.currentUserLabel
-    });
-    addedKinds += qty;
-  }
-
-  reconcileAllPeripherals();
-  showToast(`已为 ${room.id}房 一次性借出 ${addedKinds} 件外设`, 'success');
-  closeModal('peripheralModal');
-  renderAll();
+    await refreshPeripheralServerState(); showToast(`已为 ${room.id}房借出 ${total} 件外设`, 'success'); closeModal('peripheralModal'); renderAll();
+  } catch (e) { showToast(e.message + '。如前面部分外设已成功，请刷新页面核对在借清单。', 'error'); }
 }
 
 // ==================== 智能【中途换房】弹窗 ====================
@@ -4506,59 +4217,44 @@ function recalcSwapRoom() {
   state.modalCtx.swCalcResult = { calcType, diffAmount, remainDays, usedDays };
 }
 
-function submitSwapRoom() {
+async function submitSwapRoom() {
   const oldRoom = state.rooms.find(r => r.id === state.modalCtx.swRoomId);
   const newRoom = state.rooms.find(r => r.id === document.getElementById('swTargetRoomId').value);
   const res = state.modalCtx.swCalcResult;
   if (!oldRoom || !newRoom || !oldRoom.stay || !res) return;
-
-  const s = oldRoom.stay;
+  if (res.calcType === 'ota_down_block') { showToast('线上订单降级需要原平台退改，或由超级管理员特批', 'warn'); return; }
+  const btn = document.getElementById('swSubmitBtn');
   const channel = document.getElementById('swChannel').value;
-
-  if (res.calcType === 'offline_up' || res.calcType === 'offline_down') {
-    s.fee = Math.max(0, s.fee + res.diffAmount);
-    s.origDailyPaid = newRoom.todayDayPrice;
-  } else if (res.calcType === 'ota_up') {
-    s.fee += res.diffAmount;
-  }
-
-  if (res.diffAmount !== 0) {
-    const isUp = res.diffAmount > 0;
-    let desc = '';
-    if (res.calcType === 'offline_up') desc = `中途升级换房(${oldRoom.id}→${newRoom.id}·剩${res.remainDays}天补差)`;
-    else if (res.calcType === 'offline_down') desc = `中途降级换房(${oldRoom.id}→${newRoom.id}·剩${res.remainDays}天退差)`;
-    else if (res.calcType === 'ota_up') desc = `线上转线下补差(${s.channel}${s.orderNo}·${oldRoom.id}→${newRoom.id}剩${res.remainDays}天)`;
-    else if (res.calcType === 'ota_down_special') desc = `线上特批底价退差(${s.channel}${s.orderNo}·${oldRoom.id}→${newRoom.id}剩${res.remainDays}天)`;
-
-    state.ledger.unshift({
-      id: 'L' + Date.now(),
-      date: SYS_TODAY_STR,
-      time: SYS_NOW_STR.slice(11),
-      shift: state.currentShiftName,
-      roomId: newRoom.id,
-      guestName: s.guestName,
-      payMode: 'offline',
-      channel,
-      bizType: isUp ? 'swap_up' : 'swap_down',
-      desc,
-      checkoutTime: s.checkoutTime || '',
-      stdFee: Math.abs(res.diffAmount),
-      fee: res.diffAmount,
-      deposit: 0,
-      cashier: state.currentCashier,
-      auditStatus: isUp ? 'pending' : 'flagged_refund',
-      locked: false
+  if (res.diffAmount !== 0 && !channel) { showToast('请选择补差/退差渠道', 'warn'); return; }
+  if (btn) btn.disabled = true;
+  try {
+    const response = await fetch('/api/finance/swap-room', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        idempotencyKey: 'sw_' + crypto.randomUUID().replace(/-/g, ''),
+        oldRoomId: oldRoom.id,
+        newRoomId: newRoom.id,
+        usedDays: res.usedDays,
+        channel,
+        specialOnlineRefund: document.getElementById('swSpecialOnlineRefund').checked
+      })
     });
+    const data = await response.json();
+    if (!response.ok || !data.ok) throw new Error(data.error || '换房失败');
+    oldRoom.status = 'cleaning';
+    oldRoom.stay = null;
+    newRoom.status = 'occupied';
+    newRoom.stay = data.stay;
+    if (data.ledger) state.ledger.unshift(data.ledger);
+    closeModal('swapRoomModal');
+    const amountText = data.diffAmount > 0 ? `，补差 ¥${data.diffAmount.toFixed(2)}` : data.diffAmount < 0 ? `，退差 ¥${Math.abs(data.diffAmount).toFixed(2)}（待审核）` : '，同价换房';
+    showToast(`已从 ${oldRoom.id}房 换至 ${newRoom.id}房${amountText}，原房已置为待打扫/查房`, 'success');
+    renderAll();
+  } catch (err) {
+    showToast(err.message || '换房失败，请刷新后重试', 'error');
+  } finally {
+    if (btn) btn.disabled = false;
   }
-
-  newRoom.status = 'occupied';
-  newRoom.stay = { ...s };
-  oldRoom.status = 'cleaning';
-  oldRoom.stay = null;
-
-  closeModal('swapRoomModal');
-  showToast(`已从 ${oldRoom.id}房 换至 ${newRoom.id}房，原房已置为待打扫/查房`, 'success');
-  renderAll();
 }
 
 // ==================== 独立【续住办理】弹窗 ====================
@@ -4723,100 +4419,39 @@ function recalcExtend() {
   document.getElementById('extFee').value = days * room.todayDayPrice;
 }
 
-function submitExtend() {
+async function submitExtend() {
   const room = state.rooms.find(r => r.id === state.modalCtx.extRoomId);
   if (!room || !room.stay) return;
-
-  // [新增] 线上平台订单续住提交与核销
-  if (__extPayMode === 'online') {
-    const platform = document.getElementById('extOnlinePlatform')?.value || '';
-    const orderNo = document.getElementById('extOnlineOrderNo')?.value || '';
-    const ord = state.onlineOrders.find(o => o.orderNo === orderNo);
-    if (!ord || ord.used) {
-      showToast('请选择有效的未核销线上续住订单', 'error');
-      return;
-    }
-
-    const days = Math.max(1, parseInt(ord.days, 10) || parseInt(document.getElementById('extDays').value, 10) || 1);
-    const newCheckout = document.getElementById('extNewCheckout').value;
-    const fee = parseFloat(ord.bottomPrice) || 0;
-
-    ord.used = true;
-    ord.usedRoom = `${room.id}(续住)`;
-
-    room.stay.stayType = 'day';
-    room.stay.days = (room.stay.days || 0) + days;
-    room.stay.fee += fee;
-    room.stay.checkoutTime = newCheckout;
-
-    state.ledger.unshift({
-      id: 'L' + Date.now(),
-      date: SYS_TODAY_STR,
-      time: SYS_NOW_STR.slice(11),
-      shift: state.currentShiftName,
-      roomId: room.id,
-      guestName: room.stay.guestName,
-      payMode: 'online',
-      channel: platform,
-      bizType: 'extend',
-      desc: `线上续住 ${days}天 (${orderNo}·至${newCheckout.slice(0, 10)})`,
-      checkoutTime: newCheckout,
-      stdFee: days * room.defaultDayPrice,
-      fee,
-      deposit: 0,
-      cashier: state.currentCashier,
-      auditStatus: 'auto_exempt',
-      locked: false
+  const mode = __extPayMode === 'online' ? 'online' : 'offline';
+  const days = Math.max(1, parseInt(document.getElementById('extDays').value, 10) || 1);
+  const orderNo = mode === 'online' ? (document.getElementById('extOnlineOrderNo')?.value || '') : '';
+  const platform = mode === 'online' ? (document.getElementById('extOnlinePlatform')?.value || '') : '';
+  const channel = mode === 'offline' ? (document.getElementById('extChannel')?.value || '') : '';
+  if (mode === 'online' && !orderNo) { showToast('请选择有效的未核销线上续住订单', 'error'); return; }
+  const btn = document.getElementById('extSubmitBtn');
+  if (btn) btn.disabled = true;
+  const idempotencyKey = 'ex_' + crypto.randomUUID().replace(/-/g, '');
+  try {
+    const response = await fetch('/api/finance/extend', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ idempotencyKey, roomId: room.id, payMode: mode, days, orderNo, platform, channel })
     });
-
+    const data = await response.json();
+    if (!response.ok || !data.ok) throw new Error(data.error || '续住失败');
+    room.stay = data.stay;
+    if (data.ledger) state.ledger.unshift(data.ledger);
+    if (data.orderNo) {
+      const ord = state.onlineOrders.find(o => o.orderNo === data.orderNo);
+      if (ord) { ord.used = true; ord.usedRoom = `${room.id}(续住)`; }
+    }
     closeModal('extendModal');
-    showToast(`${room.id}房线上订单 ${orderNo} 续住 ${days} 天核销成功，新退房时间：${newCheckout}`, 'success');
+    showToast(`${room.id}房续住${data.days}天成功，新退房时间：${data.newCheckout}`, 'success');
     renderAll();
-    return;
+  } catch (err) {
+    showToast(err.message || '续住失败，请刷新后重试', 'error');
+  } finally {
+    if (btn) btn.disabled = false;
   }
-
-  const maxDays = getEffectiveMaxCheckInDays(room);
-  const rawDays = parseInt(document.getElementById('extDays').value, 10) || 1;
-  if (rawDays > maxDays) {
-    showToast(`续住天数(${rawDays}天)超过当前允许上限(${maxDays}天)，请调整后再提交`, 'error');
-    document.getElementById('extDays').value = maxDays;
-    recalcExtend();
-    return;
-  }
-  const days = Math.max(1, Math.min(maxDays, rawDays));
-  const newCheckout = document.getElementById('extNewCheckout').value;
-  const fee = parseFloat(document.getElementById('extFee').value) || 0;
-  const channel = document.getElementById('extChannel').value;
-
-  room.stay.stayType = 'day';
-  room.stay.days = (room.stay.days || 0) + days;
-  room.stay.fee += fee;
-  room.stay.origDailyPaid = room.todayDayPrice;
-  room.stay.checkoutTime = newCheckout;
-
-  state.ledger.unshift({
-    id: 'L' + Date.now(),
-    date: SYS_TODAY_STR,
-    time: SYS_NOW_STR.slice(11),
-    shift: state.currentShiftName,
-    roomId: room.id,
-    guestName: room.stay.guestName,
-    payMode: 'offline',
-    channel,
-    bizType: 'extend',
-    desc: `续住 ${days}天 (至${newCheckout.slice(0, 10)})`,
-    checkoutTime: newCheckout,
-    stdFee: days * room.defaultDayPrice,
-    fee,
-    deposit: 0,
-    cashier: state.currentCashier,
-    auditStatus: 'pending',
-    locked: false
-  });
-
-  closeModal('extendModal');
-  showToast(`${room.id}房续住 ${days} 天成功，新退房时间：${newCheckout}`, 'success');
-  renderAll();
 }
 
 // ==================== 独立【退房结算】弹窗 ====================
@@ -4868,32 +4503,41 @@ function openCheckoutModal(roomId) {
   openModal('checkoutModal');
 }
 
-function submitCheckout() {
+async function submitCheckout() {
   const room = state.rooms.find(r => r.id === state.modalCtx.coRoomId);
   if (!room || !room.stay) return;
-  (room.stay.peripherals || []).forEach(item => {
-    state.peripheralBorrowLogs.unshift({
-      id: 'PB' + Date.now() + '_' + item.periId,
-      time: SYS_NOW_STR,
-      targetType: '酒店',
-      targetNo: room.id + '房',
-      guestName: room.stay.guestName,
-      periName: item.name,
-      qty: item.qty,
-      action: '退房归还',
-      amount: 0,
-      operator: state.currentUserLabel
+  const btn = document.querySelector('#checkoutModal .modal-footer button.btn-danger');
+  if (btn) btn.disabled = true;
+  const roomId = room.id;
+  const idempotencyKey = 'co_' + crypto.randomUUID().replace(/-/g, '');
+  try {
+    const response = await fetch('/api/finance/checkout', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ idempotencyKey, roomId })
     });
-  });
-
-  const refundDep = room.stay.deposit;
-  room.status = 'cleaning';
-  room.stay = null;
-
-  reconcileAllPeripherals();
-  closeModal('checkoutModal');
-  showToast(`${room.id}房已退房，应退押金 ¥${refundDep}，房间转入待打扫/查房`, 'success');
-  renderAll();
+    const data = await response.json();
+    if (!response.ok || !data.ok) throw new Error(data.error || '退房结算失败');
+    const guestName = data.guestName || room.stay.guestName;
+    (data.returnedPeripherals || []).forEach(item => {
+      state.peripheralBorrowLogs.unshift({
+        id: 'PB' + idempotencyKey + '_' + item.periId,
+        time: SYS_NOW_STR, targetType: '酒店', targetNo: roomId + '房',
+        guestName, periName: item.name, qty: item.qty,
+        action: '退房归还', amount: 0, operator: state.currentUserLabel
+      });
+    });
+    room.status = 'cleaning';
+    room.stay = null;
+    if (data.ledger) state.ledger.unshift(data.ledger);
+    reconcileAllPeripherals();
+    closeModal('checkoutModal');
+    showToast(`${roomId}房已退房，应退押金 ¥${data.depositRefund || 0}，房间转入待打扫/查房`, 'success');
+    renderAll();
+  } catch (err) {
+    showToast(err.message || '退房结算失败，请刷新后重试', 'error');
+  } finally {
+    if (btn) btn.disabled = false;
+  }
 }
 
 // ==================== 2. 外设库存管理 ====================
@@ -4941,6 +4585,8 @@ function canDeletePeripheralItem(peri, stockStat) {
 function renderPeripheralsPage() {
   reconcileAllPeripherals();
   const isAdmin = state.role === 'admin';
+  const canRepair = canManagePeripheralRepair();
+  const canAdd = canAddPeripheral();
   const container = document.getElementById('peripheralsPageContainer');
   const borrowedList = getActiveBorrowedList();
   const categories = ['ALL', ...state.peripheralCategories];
@@ -5015,13 +4661,12 @@ function renderPeripheralsPage() {
     <div class="card" style="margin-bottom:16px;border-left:4px solid #DC2626;">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
         <div style="font-weight:700;font-size:15px;">外设报损清单（待处理 ${state.damageList.length} 条 · 不扣押金）</div>
-        <span style="font-size:12px;color:#64748B;">管理员可对报损记录选择【报损修复】或【返售后维修】处理后，该记录将自动从报损清单移除</span>
+        <span style="font-size:12px;color:#64748B;">管理员可对报损记录选择【报损修复】或【返返厂维修】处理后，该记录将自动从报损清单移除</span>
       </div>
       <div class="table-wrap">
         <table>
           <thead>
             <tr>
-              <th>单号</th>
               <th>来源/客人</th>
               <th>外设图示/名称</th>
               <th>报损数量</th>
@@ -5033,7 +4678,6 @@ function renderPeripheralsPage() {
           <tbody>
             ${state.damageList.map(d => `
               <tr>
-                <td><strong>${d.id}</strong></td>
                 <td>${d.sourceLabel} · ${d.guestName}</td>
                 <td>
                   <div style="display:flex;align-items:center;gap:8px;">
@@ -5046,8 +4690,8 @@ function renderPeripheralsPage() {
                 <td style="white-space:pre-wrap;word-break:break-word;min-width:280px;max-width:480px;line-height:1.5;color:#991B1B;font-weight:500;">${d.faultDesc || '未填写说明'}</td>
                 <td>
                   <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                    <button class="btn-success btn-sm" ${isAdmin ? '' : 'disabled'} onclick="repairDamagedItem('${d.id}')">报损修复</button>
-                    <button class="btn-warning btn-sm" ${isAdmin ? '' : 'disabled'} onclick="openDamageToFactoryModal('${d.id}')">售后维修</button>
+                    <button class="btn-success btn-sm" ${canRepair ? '' : 'disabled'} onclick="repairDamagedItem('${d.id}')">报损修复</button>
+                    <button class="btn-warning btn-sm" ${canRepair ? '' : 'disabled'} onclick="openDamageToFactoryModal('${d.id}')">返厂维修</button>
                   </div>
                 </td>
               </tr>
@@ -5058,11 +4702,11 @@ function renderPeripheralsPage() {
     </div>
   ` : '';
 
-  // 3. 售后维修中清单：有数据才生成 HTML，否则隐藏
+  // 3. 返厂维修中清单：有数据才生成 HTML，否则隐藏
   const repairListHtml = state.repairItems.length > 0 ? `
     <div class="card" style="margin-bottom:18px;border-left:4px solid #EA580C;">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
-        <div style="font-weight:700;font-size:15px;">售后维修中清单（共 ${state.repairItems.reduce((s, r) => s + r.qty, 0)} 件维修中）</div>
+        <div style="font-weight:700;font-size:15px;">返厂维修中清单（共 ${state.repairItems.reduce((s, r) => s + r.qty, 0)} 件维修中）</div>
         <span style="font-size:12px;color:#64748B;">返修确认须填写售后联系人或公司联系电话及处理说明</span>
       </div>
       <div class="table-wrap">
@@ -5093,7 +4737,7 @@ function renderPeripheralsPage() {
                 <td style="white-space:pre-wrap;word-break:break-word;min-width:160px;max-width:260px;line-height:1.5;">${rp.address || '—'}</td>
                 <td>${formatFullDateTimeStr(rp.sendTime)}</td>
                 <td>
-                  <button class="btn-success btn-sm" ${isAdmin ? '' : 'disabled'} onclick="openFinishRepairModal('${rp.id}')">确认返修</button>
+                  <button class="btn-success btn-sm" ${['admin','director','cashier'].includes(state.role) ? '' : 'disabled'} onclick="openFinishRepairModal('${rp.id}')">确认返修</button>
                 </td>
               </tr>
             `).join('')}
@@ -5106,35 +4750,27 @@ function renderPeripheralsPage() {
   // 4. 租借/归还/报损流水 & 库存变更流水：两条都为空时整体隐藏；仅一条有数据时自动切到有数据的那栏
   const hasBorrowLogs = state.peripheralBorrowLogs.length > 0;
   const hasStockLogs = state.peripheralStockLogs.length > 0;
-  const hasAnyFlow = hasBorrowLogs || hasStockLogs;
+  const hasAnyFlow = true;
 
-  if (hasAnyFlow) {
-    if (state.periFlowTab === 'borrow' && !hasBorrowLogs && hasStockLogs) {
-      state.periFlowTab = 'stock';
-    } else if (state.periFlowTab === 'stock' && !hasStockLogs && hasBorrowLogs) {
-      state.periFlowTab = 'borrow';
-    }
-  }
-
-  const flowCardHtml = hasAnyFlow ? `
+  const flowCardHtml = `
     <div class="card">
       <div class="seg-tabs" style="max-width:440px;">
-        ${hasBorrowLogs ? `<button type="button" class="seg-tab ${state.periFlowTab === 'borrow' ? 'active' : ''}" onclick="setPeriFlowTab('borrow')">租借 / 归还 / 报损流水 (${state.peripheralBorrowLogs.length})</button>` : ''}
-        ${hasStockLogs ? `<button type="button" class="seg-tab ${state.periFlowTab === 'stock' ? 'active' : ''}" onclick="setPeriFlowTab('stock')">库存变更流水 (${state.peripheralStockLogs.length})</button>` : ''}
+        <button type="button" class="seg-tab ${state.periFlowTab === 'borrow' ? 'active' : ''}" onclick="setPeriFlowTab('borrow')">租借 / 归还 / 报损流水 (${state.peripheralBorrowLogs.length})</button>
+        <button type="button" class="seg-tab ${state.periFlowTab === 'stock' ? 'active' : ''}" onclick="setPeriFlowTab('stock')">库存变更流水 (${state.peripheralStockLogs.length})</button>
       </div>
       <div id="peripheralFlowBody"></div>
     </div>
-  ` : '';
+  `;
 
   container.innerHTML = `
     <div class="card" style="margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
       <div>
         <div style="font-weight:700;font-size:16px;">外设库存管理（共 ${state.peripherals.length} 款 · 总库存/在借/维修/可借严格守恒 · 4:3 图鉴）</div>
-        <div style="font-size:12px;color:#64748B;">${isAdmin ? '管理员权限：支持新增外设（默认4:3图/单价¥5/数量1）、修改外设、补库减库、报损清单处理（报损修复/返售后维修）、售后维修与返修、上下架及删除（需下架且库存为0）。鼠标悬停图片可看放大图。' : '收银员视图：可查看在借明细、按数量归还或报损（不扣押金）及查询流水。鼠标悬停图片可看放大图。'}</div>
+        <div style="font-size:12px;color:#64748B;">${isAdmin ? '可新增外设；主管可处理报损修复、返厂维修及报废；超级管理员拥有外设完整管理权限。鼠标悬停图片可看放大图。' : '收银员可新增外设、查看在借明细、按数量归还或报损（不扣押金）及查询流水。鼠标悬停图片可看放大图。'}</div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button class="btn-secondary" onclick="switchPage('cafeRent')">前往网吧外设租借</button>
-        <button class="btn-primary" ${isAdmin ? '' : 'disabled'} onclick="openAddPeriModal()">+ 新增外设（仅管理员）</button>
+        <button class="btn-primary" ${canAdd ? '' : 'disabled'} onclick="openAddPeriModal()">+ 新增外设</button>
       </div>
     </div>
 
@@ -5192,18 +4828,18 @@ function renderPeripheralsPage() {
             </div>
 
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
-              <button class="btn-secondary btn-sm" ${isAdmin ? '' : 'disabled'} onclick="openEditPeriModal('${p.id}')">修改外设</button>
-              <button class="btn-secondary btn-sm" ${isAdmin ? '' : 'disabled'} onclick="openAdjustStockModal('${p.id}')">补库 / 减库</button>
-              <button class="btn-amber-soft btn-sm" ${isAdmin && st.available > 0 ? '' : 'disabled'} onclick="openSendRepairModal('${p.id}')">送售后维修</button>
+              <button class="btn-secondary btn-sm" ${['admin','director','cashier'].includes(state.role) ? '' : 'disabled'} onclick="openEditPeriModal('${p.id}')">修改外设</button>
+              <button class="btn-secondary btn-sm" ${['admin','director'].includes(state.role) ? '' : 'disabled'} onclick="openAdjustStockModal('${p.id}')">补库 / 减库</button>
+              <button class="btn-amber-soft btn-sm" ${canRepair && st.available > 0 ? '' : 'disabled'} onclick="openSendRepairModal('${p.id}')">送返厂维修</button>
               ${p.active
-                ? `<button class="btn-rose-soft btn-sm" ${isAdmin ? '' : 'disabled'} onclick="offShelfPeripheral('${p.id}')">下架外设</button>`
-                : `<button class="btn-indigo-soft btn-sm" ${isAdmin ? '' : 'disabled'} onclick="onShelfPeripheral('${p.id}')">重新上架</button>`}
+                ? `<button class="btn-rose-soft btn-sm" ${['admin','director','cashier'].includes(state.role) ? '' : 'disabled'} onclick="offShelfPeripheral('${p.id}')">下架外设</button>`
+                : `<button class="btn-indigo-soft btn-sm" ${['admin','director','cashier'].includes(state.role) ? '' : 'disabled'} onclick="onShelfPeripheral('${p.id}')">重新上架</button>`}
             </div>
 
             <button
               class="btn-danger btn-sm"
               style="width:100%;height:30px;font-size:11.5px;"
-              ${isAdmin && deletable ? '' : 'disabled'}
+              ${['admin','director'].includes(state.role) && deletable ? '' : 'disabled'}
               title="${deletable ? '删除该外设' : '需先下架且总库存为0才能删除'}"
               onclick="deletePeripheralItem('${p.id}')"
             >
@@ -5217,22 +4853,26 @@ function renderPeripheralsPage() {
     ${flowCardHtml}
   `;
 
-  if (hasAnyFlow) {
-    renderPeripheralFlowBody();
-  }
+  renderPeripheralFlowBody();
 }
 
 function openEditPeriModal(periId) {
-  if (state.role !== 'admin') { showToast('仅管理员可修改外设', 'error'); return; }
+  if (!['admin','director','cashier'].includes(state.role)) { showToast('无权修改外设', 'error'); return; }
   const p = state.peripherals.find(x => x.id === periId);
   if (!p) return;
   state.modalCtx.editPeriId = periId;
   state.modalCtx.editPeriUploadedImg = p.imgUrl || '';
 
   document.getElementById('editPeriNameInput').value = p.name;
+  const cashierCategoryOnly = state.role === 'cashier';
+  document.getElementById('editPeriNameInput').disabled = cashierCategoryOnly;
+  document.getElementById('editPeriRentInput').disabled = cashierCategoryOnly;
   const catSel = document.getElementById('editPeriCategorySelect');
   const cats = state.peripheralCategories.includes(p.category) ? state.peripheralCategories : [p.category, ...state.peripheralCategories];
   catSel.innerHTML = cats.map(c => `<option value="${c}" ${c === p.category ? 'selected' : ''}>${c}</option>`).join('');
+  catSel.disabled = false;
+  document.getElementById('editPeriGalleryInput').disabled = cashierCategoryOnly;
+  document.getElementById('editPeriCameraInput').disabled = cashierCategoryOnly;
   document.getElementById('editPeriRentInput').value = p.rentFee;
   if (document.getElementById('editPeriGalleryInput')) document.getElementById('editPeriGalleryInput').value = '';
   if (document.getElementById('editPeriCameraInput')) document.getElementById('editPeriCameraInput').value = '';
@@ -5257,130 +4897,39 @@ function handleEditPeriFileUpload(ev) {
   });
 }
 
-function submitEditPeripheral() {
-  if (state.role !== 'admin') return;
-  const p = state.peripherals.find(x => x.id === state.modalCtx.editPeriId);
-  if (!p) return;
-  const name = document.getElementById('editPeriNameInput').value.trim();
-  const category = document.getElementById('editPeriCategorySelect').value;
-  const rentFee = Math.max(0, parseFloat(document.getElementById('editPeriRentInput').value) || 0);
-  if (!name) { showToast('请填写外设名称', 'error'); return; }
-
-  const oldName = p.name;
-  p.name = name;
-  p.category = category;
-  p.rentFee = rentFee;
-  p.imgUrl = state.modalCtx.editPeriUploadedImg || '';
-
-  state.peripheralStockLogs.unshift({
-    id: 'PS' + Date.now(),
-    time: SYS_NOW_STR,
-    periName: name,
-    action: `修改外设信息 (${oldName} → ${name} · ${category} · ¥${rentFee})`,
-    deltaQty: 0,
-    totalAfter: p.total,
-    operator: state.currentUserLabel
-  });
-
-  closeModal('editPeriModal');
-  showToast(`已更新外设【${name}】`, 'success');
-  renderPeripheralsPage();
+async function submitEditPeripheral() {
+  if(!['admin','director','cashier'].includes(state.role))return;const p=state.peripherals.find(x=>x.id===state.modalCtx.editPeriId);if(!p)return;const name=state.role==='cashier'?p.name:document.getElementById('editPeriNameInput').value.trim(),category=document.getElementById('editPeriCategorySelect').value,rentFee=state.role==='cashier'?p.rentFee:Math.max(0,parseFloat(document.getElementById('editPeriRentInput').value)||0);if(!name){showToast('请填写外设名称','error');return;}
+  try{const data=await callPeripheralServerAction({action:'edit_peripheral',periId:p.id,name,category,rentFee,imgUrl:state.modalCtx.editPeriUploadedImg||''});await refreshPeripheralServerState();closeModal('editPeriModal');showToast(`已更新外设【${name}】`,'success');renderPeripheralsPage();}catch(e){showToast(e.message,'error');}
 }
 
-function offShelfPeripheral(periId) {
-  if (state.role !== 'admin') { showToast('仅管理员可下架外设', 'error'); return; }
-  const p = state.peripherals.find(x => x.id === periId);
-  if (!p) return;
-  p.active = false;
-  state.peripheralStockLogs.unshift({
-    id: 'PS' + Date.now(),
-    time: SYS_NOW_STR,
-    periName: p.name,
-    action: '下架外设',
-    deltaQty: 0,
-    totalAfter: p.total,
-    operator: state.currentUserLabel
-  });
-  showToast(`【${p.name}】已下架`, 'warn');
-  renderPeripheralsPage();
+async function offShelfPeripheral(periId) {if(!['admin','director','cashier'].includes(state.role)){showToast('无权下架外设','error');return;}const p=state.peripherals.find(x=>x.id===periId);if(!p)return;try{await callPeripheralServerAction({action:'shelf',periId,active:false});await refreshPeripheralServerState();showToast(`【${p.name}】已下架`,'warn');renderPeripheralsPage();}catch(e){showToast(e.message,'error');}}
+
+async function onShelfPeripheral(periId) {if(!['admin','director','cashier'].includes(state.role)){showToast('无权上架外设','error');return;}const p=state.peripherals.find(x=>x.id===periId);if(!p)return;try{await callPeripheralServerAction({action:'shelf',periId,active:true});await refreshPeripheralServerState();showToast(`【${p.name}】已重新上架`,'success');renderPeripheralsPage();}catch(e){showToast(e.message,'error');}}
+
+async function deletePeripheralItem(periId) {
+  if(!['admin','director'].includes(state.role)){showToast('仅主管及超级管理员可删除外设','error');return;}
+  const p=state.peripherals.find(x=>x.id===periId);if(!p)return;const st=reconcilePeripheralStock(p);
+  if(!canDeletePeripheralItem(p,st)){showToast(`【${p.name}】需先下架且总库存为0才能删除`,'error');return;}
+  try{await callPeripheralServerAction({action:'delete_peripheral',periId});await refreshPeripheralServerState();showToast(`已删除外设【${p.name}】`,'success');renderPeripheralsPage();}
+  catch(e){showToast(e.message,'error');}
 }
 
-function onShelfPeripheral(periId) {
-  if (state.role !== 'admin') { showToast('仅管理员可上架外设', 'error'); return; }
-  const p = state.peripherals.find(x => x.id === periId);
-  if (!p) return;
-  p.active = true;
-  state.peripheralStockLogs.unshift({
-    id: 'PS' + Date.now(),
-    time: SYS_NOW_STR,
-    periName: p.name,
-    action: '重新上架外设',
-    deltaQty: 0,
-    totalAfter: p.total,
-    operator: state.currentUserLabel
-  });
-  showToast(`【${p.name}】已重新上架`, 'success');
-  renderPeripheralsPage();
-}
-
-function deletePeripheralItem(periId) {
-  if (state.role !== 'admin') { showToast('仅管理员可删除外设', 'error'); return; }
-  const p = state.peripherals.find(x => x.id === periId);
-  if (!p) return;
-  const st = reconcilePeripheralStock(p);
-  if (!canDeletePeripheralItem(p, st)) {
-    showToast(`【${p.name}】需先下架且总库存为 0 才能删除（当前${p.active ? '上架中' : '已下架'}，总库存${st.total}件）`, 'error');
-    return;
-  }
-  state.peripherals = state.peripherals.filter(x => x.id !== periId);
-  state.peripheralStockLogs.unshift({
-    id: 'PS' + Date.now(),
-    time: SYS_NOW_STR,
-    periName: p.name,
-    action: '删除外设（已下架且库存为0）',
-    deltaQty: 0,
-    totalAfter: 0,
-    operator: state.currentUserLabel
-  });
-  showToast(`已删除外设【${p.name}】`, 'success');
-  renderPeripheralsPage();
-}
-
-function repairDamagedItem(dmgId) {
-  if (state.role !== 'admin') { showToast('仅管理员可处理报损清单', 'error'); return; }
-  // [修改] 查找报损记录并在修复后立即从 state.damageList 外设报损清单中移除
-  const dmgIdx = state.damageList.findIndex(d => d.id === dmgId);
-  if (dmgIdx === -1) return;
-  const dmg = state.damageList[dmgIdx];
-  const peri = state.peripherals.find(p => p.id === dmg.periId);
-
-  // [修改] 从外设报损清单移除，释放报损占用并自动恢复可借库存
-  state.damageList.splice(dmgIdx, 1);
-  reconcileAllPeripherals();
-
-  if (peri) {
-    state.peripheralStockLogs.unshift({
-      id: 'PS' + Date.now(),
-      time: SYS_NOW_STR,
-      periName: peri.name,
-      action: `报损修复完成 (${dmg.id} · ${dmg.qty}件恢复可借 · 原故障：${dmg.faultDesc || '无'})`,
-      deltaQty: 0,
-      totalAfter: peri.total,
-      operator: state.currentUserLabel
-    });
-    // [新增] 新增库存变更流水后重置到第 1 页
-    state.periStockPage = 1;
-  }
-  showToast(`报损单 ${dmgId} 已完成【报损修复】并从报损清单移除，${dmg.qty} 件恢复可借`, 'success');
-  renderAll();
+async function repairDamagedItem(dmgId) {
+  if (!canManagePeripheralRepair()) { showToast('仅主管及超级管理员可处理报损清单', 'error'); return; }
+  const dmg = state.damageList.find(d => d.id === dmgId); if (!dmg) return;
+  try {
+    await callPeripheralServerAction({ action: 'damage_repair', incidentId: dmgId, note: '报损修复完成，恢复可借' });
+    const boot = await fetch('/api/bootstrap').then(r => r.json()); if (boot.ok && boot.state) Object.assign(state, boot.state);
+    reconcileAllPeripherals(); showToast(`报损记录已由服务端完成修复`, 'success'); renderAll();
+  } catch (e) { showToast(e.message, 'error'); }
 }
 
 function openDamageToFactoryModal(dmgId) {
-  if (state.role !== 'admin') { showToast('仅管理员可转返售后维修', 'error'); return; }
+  if (!canManagePeripheralRepair()) { showToast('仅主管及超级管理员可转返厂维修', 'error'); return; }
   const dmg = state.damageList.find(d => d.id === dmgId);
   if (!dmg) return;
   state.modalCtx.dmgToFactoryId = dmgId;
-  document.getElementById('dmgToFactoryInfoBox').innerHTML = `报损单 <strong>${dmg.id}</strong> · 外设：<strong>${dmg.periName}</strong> · 数量：<strong>${dmg.qty} 件</strong>`;
+  document.getElementById('dmgToFactoryInfoBox').innerHTML = `外设：<strong>${dmg.periName}</strong> · 数量：<strong>${dmg.qty} 件</strong>`;
   // [修改] 自动预填报损时登记的故障说明，方便管理员核对或补充
   document.getElementById('dmgFactoryFaultInput').value = dmg.faultDesc || '';
   document.getElementById('dmgFactoryContactInput').value = '';
@@ -5388,53 +4937,16 @@ function openDamageToFactoryModal(dmgId) {
   openModal('damageToFactoryModal');
 }
 
-function submitDamageToFactoryRepair() {
-  if (state.role !== 'admin') return;
-  // [修改] 查找报损记录，转入售后维修中后立即从 state.damageList 外设报损清单移除
-  const dmgIdx = state.damageList.findIndex(d => d.id === state.modalCtx.dmgToFactoryId);
-  if (dmgIdx === -1) return;
-  const dmg = state.damageList[dmgIdx];
-  const fault = document.getElementById('dmgFactoryFaultInput').value.trim();
-  const contact = document.getElementById('dmgFactoryContactInput').value.trim();
-  const address = document.getElementById('dmgFactoryAddressInput').value.trim();
-  if (!fault) { showToast('请填写故障原因', 'error'); return; }
-  if (!contact) { showToast('请填写售后联系人或售后地址', 'error'); return; }
-  if (!address) { showToast('请填写联系电话', 'error'); return; }
-
-  // [修改] 从外设报损清单移除，转入售后维修中清单
-  state.damageList.splice(dmgIdx, 1);
-
-  state.repairItems.unshift({
-    id: 'RP' + Date.now(),
-    periId: dmg.periId,
-    periName: dmg.periName,
-    qty: dmg.qty,
-    fault,
-    contact,
-    address,
-    sendTime: SYS_NOW_STR,
-    operator: state.currentUserLabel
-  });
-
-  reconcileAllPeripherals();
-  const peri = state.peripherals.find(p => p.id === dmg.periId);
-  if (peri) {
-    state.peripheralStockLogs.unshift({
-      id: 'PS' + Date.now(),
-      time: SYS_NOW_STR,
-      periName: peri.name,
-      action: `报损转返售后维修 (${dmg.id} · ${dmg.qty}件 · ${fault} · ${contact})`,
-      deltaQty: 0,
-      totalAfter: peri.total,
-      operator: state.currentUserLabel
-    });
-    // [新增] 新增库存变更流水后重置到第 1 页
-    state.periStockPage = 1;
-  }
-
-  closeModal('damageToFactoryModal');
-  showToast(`已将 ${dmg.qty} 件【${dmg.periName}】转入售后维修中，并从报损清单移除`, 'success');
-  renderAll();
+async function submitDamageToFactoryRepair() {
+  if (!canManagePeripheralRepair()) return;
+  const dmgId = state.modalCtx.dmgToFactoryId, dmg = state.damageList.find(d => d.id === dmgId); if (!dmg) return;
+  const fault = document.getElementById('dmgFactoryFaultInput').value.trim(), contact = document.getElementById('dmgFactoryContactInput').value.trim(), address = document.getElementById('dmgFactoryAddressInput').value.trim();
+  if (!fault || !contact || !address) { showToast('请完整填写故障原因、售后联系人和联系电话', 'error'); return; }
+  try {
+    await callPeripheralServerAction({ action: 'damage_to_repair', incidentId: dmgId, fault, contact, address });
+    const boot = await fetch('/api/bootstrap').then(r => r.json()); if (boot.ok && boot.state) Object.assign(state, boot.state);
+    closeModal('damageToFactoryModal'); reconcileAllPeripherals(); showToast(`已将 ${dmg.qty} 件【${dmg.periName}】转入返厂维修`, 'success'); renderAll();
+  } catch (e) { showToast(e.message, 'error'); }
 }
 
 function setPeriCategoryFilter(cat) {
@@ -5498,6 +5010,20 @@ function renderFlowPaginationBar(flowType, totalItems, currentPage, pageSize) {
   `;
 }
   
+// 外设流水图片：优先使用写入流水时保存的图片快照；旧流水或入住/退房流水没有快照时，回退到当前外设图片。
+function renderPeriLogImage(log) {
+  const row = log || {};
+  const live = state.peripherals.find(p =>
+    (row.periId && p.id === row.periId) || (!row.periId && p.name === row.periName)
+  );
+  const src = String(row.periImage || live?.imgUrl || '').trim();
+  if (src && /^(data:image\/(?:png|jpeg|jpg|webp|gif);base64,|https?:\/\/)/i.test(src)) {
+    return `<img src="${escapeHtml(src)}" alt="${escapeHtml(row.periName || '外设')}" style="width:42px;height:32px;object-fit:contain;vertical-align:middle;margin-right:7px;border:1px solid #E2E8F0;border-radius:5px;background:#fff;" onerror="this.style.display='none'">`;
+  }
+  if (live) return renderPeriImage4x3Html(live, 'xs');
+  return `<span style="display:inline-flex;width:42px;height:32px;align-items:center;justify-content:center;vertical-align:middle;margin-right:7px;color:#94A3B8;background:#F1F5F9;border-radius:5px;font-size:10px;">无图片</span>`;
+}
+
 function renderPeripheralFlowBody() {
   const el = document.getElementById('peripheralFlowBody');
   if (!el) return;
@@ -5532,7 +5058,7 @@ function renderPeripheralFlowBody() {
                 <td>${formatFullDateTimeStr(log.time)}</td>
                 <td><span class="badge ${log.targetType === '网吧' ? 'ch-cafe' : 'ch-offline'}">${log.targetType}·${log.targetNo}</span></td>
                 <td>${log.guestName}</td>
-                <td><strong>${log.periName}</strong></td>
+                <td>${renderPeriLogImage(log)}<strong>${log.periName}</strong></td>
                 <td>${log.qty} 件</td>
                 <td style="white-space:normal;max-width:260px;"><span class="badge ${log.action.includes('报损') ? 'badge-overdue' : log.action.includes('归还') ? 'badge-free' : 'badge-occupied'}">${log.action}</span></td>
                 <td>${log.amount > 0 ? '¥' + log.amount : '¥0'}</td>
@@ -5569,7 +5095,7 @@ function renderPeripheralFlowBody() {
             ${pageRows.length ? pageRows.map(log => `
               <tr>
                 <td>${formatFullDateTimeStr(log.time)}</td>
-                <td><strong>${log.periName}</strong></td>
+                <td>${renderPeriLogImage(log)}<strong>${log.periName}</strong></td>
                 <td style="white-space:normal;max-width:300px;">${log.action}</td>
                 <td>${log.deltaQty > 0 ? '<span class="badge badge-free">+' + log.deltaQty + ' 件</span>' : log.deltaQty < 0 ? '<span class="badge badge-overdue">' + log.deltaQty + ' 件</span>' : '<span class="badge badge-cleaning">0 件</span>'}</td>
                 <td><strong>${log.totalAfter} 件</strong></td>
@@ -5584,59 +5110,22 @@ function renderPeripheralFlowBody() {
   }
 }
 
-function quickReturnBorrowed(key) {
-  const qtyInp = document.querySelector(`[data-board-qty="${key}"]`);
-  const reqQty = Math.max(1, parseInt(qtyInp?.value, 10) || 1);
-
-  if (key.startsWith('hotel_')) {
-    const parts = key.split('_');
-    const roomId = parts[1];
-    const idx = parseInt(parts[2], 10);
-    const room = state.rooms.find(r => r.id === roomId);
-    const item = room?.stay?.peripherals?.[idx];
-    if (!item) return;
-    const actualQty = Math.min(item.qty, reqQty);
-    state.peripheralBorrowLogs.unshift({
-      id: 'PB' + Date.now(),
-      time: SYS_NOW_STR,
-      targetType: '酒店',
-      targetNo: room.id + '房',
-      guestName: room.stay.guestName,
-      periName: item.name,
-      qty: actualQty,
-      action: '归还',
-      amount: 0,
-      operator: state.currentUserLabel
-    });
-    item.qty -= actualQty;
-    if (item.qty <= 0) room.stay.peripherals.splice(idx, 1);
-    reconcileAllPeripherals();
-    showToast(`已归还 ${room.id}房 ${actualQty} 件【${item.name}】`, 'success');
-    renderAll();
-  } else if (key.startsWith('cafe_')) {
-    const cfId = key.replace('cafe_', '');
-    const idx = state.cafeRentals.findIndex(c => c.id === cfId);
-    if (idx === -1) return;
-    const cf = state.cafeRentals[idx];
-    const actualQty = Math.min(cf.qty, reqQty);
-    state.peripheralBorrowLogs.unshift({
-      id: 'PB' + Date.now(),
-      time: SYS_NOW_STR,
-      targetType: '网吧',
-      targetNo: cf.machineNo + '机',
-      guestName: cf.guestName,
-      periName: cf.periName,
-      qty: actualQty,
-      action: '归还',
-      amount: 0,
-      operator: state.currentUserLabel
-    });
-    cf.qty -= actualQty;
-    if (cf.qty <= 0) state.cafeRentals.splice(idx, 1);
-    reconcileAllPeripherals();
-    showToast(`已归还网吧 ${cf.machineNo}机 ${actualQty} 件【${cf.periName}】`, 'success');
-    renderAll();
-  }
+async function quickReturnBorrowed(key) {
+  const qtyInp = document.querySelector(`[data-board-qty="${key}"]`), reqQty = Math.max(1, parseInt(qtyInp?.value, 10) || 1);
+  try {
+    if (key.startsWith('hotel_')) {
+      const parts = key.split('_'), roomId = parts[1], idx = parseInt(parts[2], 10), room = state.rooms.find(r => r.id === roomId), item = room?.stay?.peripherals?.[idx];
+      if (!item) return; const qty = Math.min(item.qty, reqQty);
+      const data = await callPeripheralServerAction({ action: 'room_return', roomId, periId: item.periId, qty }); room.stay = data.room.stay;
+      showToast(`已归还 ${room.id}房 ${qty} 件【${item.name}】`, 'success');
+    } else if (key.startsWith('cafe_')) {
+      const cfId = key.replace('cafe_', ''), cf = state.cafeRentals.find(x => x.id === cfId); if (!cf) return;
+      const qty = Math.min(cf.qty, reqQty), data = await callPeripheralServerAction({ action: 'cafe_return', rentalId: cfId, qty });
+      if (data.remainingQty <= 0) state.cafeRentals = state.cafeRentals.filter(x => x.id !== cfId); else cf.qty = data.remainingQty;
+      showToast(`网吧 ${cf.machineNo}机已归还 ${qty} 件【${cf.periName}】`, 'success');
+    }
+    await refreshPeripheralServerState(); renderAll();
+  } catch (e) { showToast(e.message, 'error'); }
 }
 
 function quickDamageBorrowed(key) {
@@ -5681,7 +5170,7 @@ function quickDamageBorrowed(key) {
 }
 
 function openAddPeriModal() {
-  if (state.role !== 'admin') { showToast('仅管理员可新增外设', 'error'); return; }
+  if (!canAddPeripheral()) { showToast('当前角色无权新增外设', 'error'); return; }
   state.modalCtx.newPeriUploadedImg = '';
   const sel = document.getElementById('newPeriCategory');
   sel.innerHTML = state.peripheralCategories.map(c => `<option value="${c}">${c}</option>`).join('');
@@ -5701,37 +5190,45 @@ function updateNewPeriImgPreview() {
   box.innerHTML = src ? `<img src="${src}" alt="外设4:3预览">` : getBuiltInPeriSvg(cat);
 }
 
-function compressImageTo4x3DataUrl(file, callback) {
-  const reader = new FileReader();
-  reader.onload = function(e) {
+async function compressImageTo4x3DataUrl(file, callback) {
+  const MAX_BYTES = 500 * 1024;
+  try {
+    if (!file || !file.type || !file.type.startsWith('image/')) throw new Error('请选择有效的图片文件');
+    const objectUrl = URL.createObjectURL(file);
     const img = new Image();
-    img.onload = function() {
-      const targetW = 480;
-      const targetH = 360;
-      const canvas = document.createElement('canvas');
-      canvas.width = targetW;
-      canvas.height = targetH;
-      const ctx = canvas.getContext('2d');
-      ctx.fillStyle = '#F8FAFC';
-      ctx.fillRect(0, 0, targetW, targetH);
+    await new Promise((resolve, reject) => {
+      img.onload = resolve;
+      img.onerror = () => reject(new Error('图片读取失败，请换一张图片')); 
+      img.src = objectUrl;
+    });
+    URL.revokeObjectURL(objectUrl);
 
+    let width = 480, height = 360;
+    let quality = 0.82;
+    let dataUrl = '';
+    for (let attempt = 0; attempt < 14; attempt++) {
+      const canvas = document.createElement('canvas');
+      canvas.width = width; canvas.height = height;
+      const ctx = canvas.getContext('2d', { alpha: false });
+      ctx.fillStyle = '#F8FAFC'; ctx.fillRect(0, 0, width, height);
       const srcRatio = img.width / img.height;
-      const dstRatio = targetW / targetH;
+      const dstRatio = width / height;
       let sx = 0, sy = 0, sw = img.width, sh = img.height;
-      if (srcRatio > dstRatio) {
-        sw = img.height * dstRatio;
-        sx = (img.width - sw) / 2;
-      } else {
-        sh = img.width / dstRatio;
-        sy = (img.height - sh) / 2;
-      }
-      ctx.drawImage(img, sx, sy, sw, sh, 0, 0, targetW, targetH);
-      const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
-      callback(dataUrl);
-    };
-    img.src = e.target.result;
-  };
-  reader.readAsDataURL(file);
+      if (srcRatio > dstRatio) { sw = img.height * dstRatio; sx = (img.width - sw) / 2; }
+      else { sh = img.width / dstRatio; sy = (img.height - sh) / 2; }
+      ctx.drawImage(img, sx, sy, sw, sh, 0, 0, width, height);
+      dataUrl = canvas.toDataURL('image/jpeg', quality);
+      const bytes = Math.floor((dataUrl.length - dataUrl.indexOf(',') - 1) * 3 / 4);
+      if (bytes <= MAX_BYTES) break;
+      if (quality > 0.46) quality = Math.max(0.42, quality - 0.08);
+      else { width = Math.max(240, Math.round(width * 0.82)); height = Math.max(180, Math.round(height * 0.82)); quality = 0.72; }
+    }
+    const finalBytes = Math.floor((dataUrl.length - dataUrl.indexOf(',') - 1) * 3 / 4);
+    if (!dataUrl || finalBytes > MAX_BYTES) throw new Error('图片压缩后仍超过500KB，请换一张图片');
+    callback(dataUrl);
+  } catch (err) {
+    showToast(err.message || '图片压缩失败', 'error');
+  }
 }
 
 function handleNewPeriFileUpload(ev) {
@@ -5744,44 +5241,13 @@ function handleNewPeriFileUpload(ev) {
   });
 }
 
-function submitNewPeripheral() {
-  if (state.role !== 'admin') return;
-  const name = document.getElementById('newPeriName').value.trim();
-  const category = document.getElementById('newPeriCategory').value;
-  const rentFee = parseFloat(document.getElementById('newPeriPrice').value) || 0;
-  const stock = Math.max(1, parseInt(document.getElementById('newPeriStock').value, 10) || 1);
-  if (!name) { showToast('请填写外设名称', 'error'); return; }
-
-  const newItem = {
-    id: 'p' + Date.now(),
-    name,
-    category,
-    imgUrl: state.modalCtx.newPeriUploadedImg || '',
-    rentFee,
-    total: stock,
-    available: stock,
-    repair: 0,
-    damaged: 0,
-    active: true
-  };
-  state.peripherals.unshift(newItem);
-  reconcileAllPeripherals();
-  state.peripheralStockLogs.unshift({
-    id: 'PS' + Date.now(),
-    time: SYS_NOW_STR,
-    periName: name,
-    action: '新增外设入库',
-    deltaQty: stock,
-    totalAfter: newItem.total,
-    operator: state.currentUserLabel
-  });
-  closeModal('addPeriModal');
-  showToast(`已新增外设【${name}】入库 ${stock} 件`, 'success');
-  renderPeripheralsPage();
+async function submitNewPeripheral() {
+  if (!canAddPeripheral()) return;const name=document.getElementById('newPeriName').value.trim(),category=document.getElementById('newPeriCategory').value,rentFee=parseFloat(document.getElementById('newPeriPrice').value)||0,stock=Math.max(1,parseInt(document.getElementById('newPeriStock').value,10)||1);if(!name){showToast('请填写外设名称','error');return;}
+  try{const data=await callPeripheralServerAction({action:'create_peripheral',name,category,rentFee,stock,imgUrl:state.modalCtx.newPeriUploadedImg||''});await refreshPeripheralServerState();closeModal('addPeriModal');showToast(`已新增外设【${name}】入库 ${stock} 件`,'success');renderPeripheralsPage();}catch(e){showToast(e.message,'error');}
 }
 
 function openAdjustStockModal(periId) {
-  if (state.role !== 'admin') { showToast('仅管理员可调整库存', 'error'); return; }
+  if (!['admin','director'].includes(state.role)) { showToast('仅主管及超级管理员可调整库存', 'error'); return; }
   reconcileAllPeripherals();
   const p = state.peripherals.find(x => x.id === periId);
   if (!p) return;
@@ -5795,64 +5261,27 @@ function openAdjustStockModal(periId) {
   openModal('adjustStockModal');
 }
 
-function submitAdjustStock() {
-  if (state.role !== 'admin') return;
-  reconcileAllPeripherals();
-  const p = state.peripherals.find(x => x.id === state.modalCtx.adjPeriId);
-  if (!p) return;
-  const dir = document.getElementById('adjStockDir').value;
-  const qty = Math.max(1, parseInt(document.getElementById('adjStockQty').value, 10) || 1);
-  const reason = document.getElementById('adjStockReason').value.trim();
+async function submitAdjustStock() {
+  if (!['admin','director'].includes(state.role)) return;
+  const p = state.peripherals.find(x => x.id === state.modalCtx.adjPeriId); if (!p) return;
+  const direction = document.getElementById('adjStockDir').value, qty = Math.max(1, parseInt(document.getElementById('adjStockQty').value, 10) || 1), reason = document.getElementById('adjStockReason').value.trim();
   if (!reason) { showToast('请填写库存调整原因', 'error'); return; }
-
-  const st = reconcilePeripheralStock(p);
-  if (dir === 'add') {
-    p.total += qty;
-    reconcileAllPeripherals();
-    state.peripheralStockLogs.unshift({
-      id: 'PS' + Date.now(),
-      time: SYS_NOW_STR,
-      periName: p.name,
-      action: `补库 (${reason})`,
-      deltaQty: qty,
-      totalAfter: p.total,
-      operator: state.currentUserLabel
-    });
-    closeModal('adjustStockModal');
-    showToast(`【${p.name}】已补库 +${qty} 件，当前总库存 ${p.total} 件`, 'success');
-    renderPeripheralsPage();
-  } else {
-    const minKeep = st.borrowed + st.repair + st.damaged;
-    if (p.total - qty < minKeep) {
-      showToast(`最多只能减库 ${Math.max(0, p.total - minKeep)} 件（在借${st.borrowed}+维修${st.repair}+报损${st.damaged}=${minKeep}件需保留）`, 'error');
-      return;
-    }
-    p.total -= qty;
-    reconcileAllPeripherals();
-    state.peripheralStockLogs.unshift({
-      id: 'PS' + Date.now(),
-      time: SYS_NOW_STR,
-      periName: p.name,
-      action: `减库 (${reason})`,
-      deltaQty: -qty,
-      totalAfter: p.total,
-      operator: state.currentUserLabel
-    });
-    closeModal('adjustStockModal');
-    showToast(`【${p.name}】已减库 -${qty} 件，当前总库存 ${p.total} 件`, 'warn');
-    renderPeripheralsPage();
-  }
+  try {
+    const data = await callPeripheralServerAction({ action: 'stock_adjust', periId: p.id, direction, qty, reason });
+    await refreshPeripheralServerState(); closeModal('adjustStockModal');
+    showToast(`【${p.name}】库存已由服务端调整，当前总库存 ${p.total} 件`, 'success'); renderPeripheralsPage();
+  } catch (e) { showToast(e.message, 'error'); }
 }
 
 function openSendRepairModal(periId) {
-  if (state.role !== 'admin') { showToast('仅管理员可送售后维修', 'error'); return; }
+  if (!canManagePeripheralRepair()) { showToast('仅主管及超级管理员可送返厂维修', 'error'); return; }
   reconcileAllPeripherals();
   const p = state.peripherals.find(x => x.id === periId);
   if (!p) return;
   const st = reconcilePeripheralStock(p);
   if (st.available <= 0) { showToast('当前没有可借库存可送修', 'warn'); return; }
   state.modalCtx.repairPeriId = periId;
-  document.getElementById('sendRepairTitle').textContent = `送售后维修 · ${p.name}`;
+  document.getElementById('sendRepairTitle').textContent = `送返厂维修 · ${p.name}`;
   document.getElementById('sendRepairInfoBox').innerHTML = `当前可借：<strong>${st.available} 件</strong> · 当前维修中：<strong>${st.repair} 件</strong>`;
   const qtyInp = document.getElementById('sendRepairQty');
   qtyInp.max = st.available;
@@ -5863,49 +5292,20 @@ function openSendRepairModal(periId) {
   openModal('sendRepairModal');
 }
 
-function submitSendRepair() {
-  if (state.role !== 'admin') return;
-  reconcileAllPeripherals();
-  const p = state.peripherals.find(x => x.id === state.modalCtx.repairPeriId);
-  if (!p) return;
-  const st = reconcilePeripheralStock(p);
-  const qty = Math.max(1, parseInt(document.getElementById('sendRepairQty').value, 10) || 1);
-  const fault = document.getElementById('sendRepairFault').value.trim();
-  const contact = document.getElementById('sendRepairContact').value.trim();
-  const address = document.getElementById('sendRepairAddress').value.trim();
-  if (qty > st.available) { showToast('送修数量不能超过当前可借库存', 'error'); return; }
-  if (!fault) { showToast('请填写故障原因', 'error'); return; }
-  if (!contact) { showToast('请填写售后联系人或售后地址', 'error'); return; }
-  if (!address) { showToast('请填写联系电话', 'error'); return; }
-
-  state.repairItems.unshift({
-    id: 'RP' + Date.now(),
-    periId: p.id,
-    periName: p.name,
-    qty,
-    fault,
-    contact,
-    address,
-    sendTime: SYS_NOW_STR,
-    operator: state.currentUserLabel
-  });
-  reconcileAllPeripherals();
-  state.peripheralStockLogs.unshift({
-    id: 'PS' + Date.now(),
-    time: SYS_NOW_STR,
-    periName: p.name,
-    action: `送售后维修 (${qty}件 · ${fault} · ${contact})`,
-    deltaQty: 0,
-    totalAfter: p.total,
-    operator: state.currentUserLabel
-  });
-  closeModal('sendRepairModal');
-  showToast(`【${p.name}】${qty} 件已转入售后维修中`, 'warn');
-  renderPeripheralsPage();
+async function submitSendRepair() {
+  if (!canManagePeripheralRepair()) return;
+  const p = state.peripherals.find(x => x.id === state.modalCtx.repairPeriId); if (!p) return;
+  const qty = Math.max(1, parseInt(document.getElementById('sendRepairQty').value, 10) || 1), fault = document.getElementById('sendRepairFault').value.trim(), contact = document.getElementById('sendRepairContact').value.trim(), address = document.getElementById('sendRepairAddress').value.trim();
+  if (!fault || !contact || !address) { showToast('请完整填写故障原因、售后联系人和联系电话', 'error'); return; }
+  try {
+    await callPeripheralServerAction({ action: 'send_repair', periId: p.id, qty, fault, contact, address });
+    const boot = await fetch('/api/bootstrap').then(r => r.json()); if (boot.ok && boot.state) Object.assign(state, boot.state);
+    reconcileAllPeripherals(); closeModal('sendRepairModal'); showToast(`【${p.name}】${qty} 件已由服务端转入返厂维修`, 'warn'); renderAll();
+  } catch (e) { showToast(e.message, 'error'); }
 }
 
 function openFinishRepairModal(repairId) {
-  if (state.role !== 'admin') { showToast('仅管理员可确认返修', 'error'); return; }
+  if (!['admin','director','cashier'].includes(state.role)) { showToast('无权确认维修完成', 'error'); return; }
   const rp = state.repairItems.find(r => r.id === repairId);
   if (!rp) return;
   state.modalCtx.finishRepairId = repairId;
@@ -5917,69 +5317,15 @@ function openFinishRepairModal(repairId) {
 }
 
 async function submitFinishRepair() {
-  if (state.role !== 'admin') return;
-  const idx = state.repairItems.findIndex(r => r.id === state.modalCtx.finishRepairId);
-  if (idx === -1) return;
-  const rp = state.repairItems[idx];
-  const outcome = document.getElementById('finishRepairOutcome').value;
-  const contact = document.getElementById('finishRepairContact').value.trim();
-  const note = document.getElementById('finishRepairNote').value.trim();
-  if (!contact) { showToast('请填写售后联系人或售后地址', 'error'); return; }
-  if (!note) { showToast('请填写返修 / 故障处理说明', 'error'); return; }
-
-  const p = state.peripherals.find(x => x.id === rp.periId);
-  state.repairItems.splice(idx, 1);
-
-  let toastMsg = '';
-  let toastType = 'success';
-
-  if (outcome === 'restored') {
-    reconcileAllPeripherals();
-    if (p) {
-      state.peripheralStockLogs.unshift({
-        id: 'PS' + Date.now(),
-        time: SYS_NOW_STR,
-        periName: rp.periName,
-        action: `售后返修完成恢复可借 (${rp.qty}件 · ${contact} · ${note})`,
-        deltaQty: 0,
-        totalAfter: p.total,
-        operator: state.currentUserLabel
-      });
-    }
-    toastMsg = `【${rp.periName}】${rp.qty} 件返修完成，已恢复可借库存`;
-    toastType = 'success';
-  } else {
-    if (p) {
-      p.total = Math.max(0, p.total - rp.qty);
-      reconcileAllPeripherals();
-      state.peripheralStockLogs.unshift({
-        id: 'PS' + Date.now(),
-        time: SYS_NOW_STR,
-        periName: rp.periName,
-        action: `售后无法修复报废核减 (${rp.qty}件 · ${contact} · ${note})`,
-        deltaQty: -rp.qty,
-        totalAfter: p.total,
-        operator: state.currentUserLabel
-      });
-    }
-    toastMsg = `【${rp.periName}】${rp.qty} 件已确认报废核减`;
-    toastType = 'warn';
-  }
-
-  closeModal('finishRepairModal');
-  renderPeripheralsPage();
-
-  if (typeof pushStateToCloudDb === 'function') {
-    try {
-      await pushStateToCloudDb();
-      showToast(toastMsg, toastType);
-    } catch (err) {
-      console.error('同步返修处理结果到云端失败:', err);
-      showToast('已更新页面，但同步数据库失败，请稍后重试', 'error');
-    }
-  } else {
-    showToast(toastMsg, toastType);
-  }
+  if (!['admin','director','cashier'].includes(state.role)) return;
+  const rp = state.repairItems.find(r => r.id === state.modalCtx.finishRepairId); if (!rp) return;
+  const outcome = document.getElementById('finishRepairOutcome').value, contact = document.getElementById('finishRepairContact').value.trim(), note = document.getElementById('finishRepairNote').value.trim();
+  if (!contact || !note) { showToast('请填写售后联系人和返修处理说明', 'error'); return; }
+  try {
+    await callPeripheralServerAction({ action: 'finish_repair', incidentId: rp.id, outcome, note: `${contact}：${note}` });
+    const boot = await fetch('/api/bootstrap').then(r => r.json()); if (boot.ok && boot.state) Object.assign(state, boot.state);
+    closeModal('finishRepairModal'); reconcileAllPeripherals(); showToast(outcome === 'scrap' ? `【${rp.periName}】${rp.qty} 件已由服务端确认报废` : `【${rp.periName}】${rp.qty} 件已恢复可借`, outcome === 'scrap' ? 'warn' : 'success'); renderAll();
+  } catch (e) { showToast(e.message, 'error'); }
 }
 
 // ==================== 3. 网吧外设租借独立页面 ====================
@@ -6274,132 +5620,40 @@ function onCafeIdCardInput() {
   }
 }
   
-function submitCafeRent() {
+async function submitCafeRent() {
   reconcileAllPeripherals();
-  const guestName = document.getElementById('cafeGuestName').value.trim();
-  const machineNo = document.getElementById('cafeMachineNo').value.trim();
-  const idCard = document.getElementById('cafeIdCard').value.trim();
-  const phone = document.getElementById('cafePhone').value.trim();
-  const deposit = parseFloat(document.getElementById('cafeDeposit').value) || 0;
-  const channel = document.getElementById('cafeChannel').value;
-  const waiveAll = document.getElementById('cafeWaiveAllRent')?.checked || false;
-  const discount = Math.max(0, parseFloat(document.getElementById('cafeDiscountAmount')?.value) || 0);
-
-  if (!guestName || !machineNo || !idCard || !phone) {
-    showToast('请完整填写网吧客人姓名、机号、身份证号和手机号', 'error');
-    return;
-  }
-
-  const idCheck = verifyChineseIdCard18(idCard);
-  if (!idCheck.valid) {
-    showToast('身份证真伪核验未通过：' + idCheck.reason, 'error');
-    return;
-  }
-
-  const checked = Array.from(document.querySelectorAll('[data-cafe-multi-chk]:checked'));
-  if (!checked.length) {
-    showToast('请先勾选至少一种要租借的外设', 'warn');
-    return;
-  }
-
-  const itemsToRent = [];
-  let rawTotalFee = 0;
-  for (const chk of checked) {
-    const periId = chk.dataset.cafeMultiChk;
-    const qtyInp = document.querySelector(`[data-cafe-multi-qty="${periId}"]`);
-    const qty = Math.max(1, parseInt(qtyInp?.value, 10) || 1);
-    const p = state.peripherals.find(x => x.id === periId);
-    if (!p || !p.active || p.available < qty) {
-      showToast(`【${p ? p.name : periId}】可借库存不足`, 'error');
-      return;
+  const guestName=document.getElementById('cafeGuestName').value.trim();
+  const machineNo=document.getElementById('cafeMachineNo').value.trim();
+  const idCard=document.getElementById('cafeIdCard').value.trim();
+  const phone=document.getElementById('cafePhone').value.trim();
+  const deposit=parseFloat(document.getElementById('cafeDeposit').value)||0;
+  const channel=document.getElementById('cafeChannel').value;
+  const waiveAll=document.getElementById('cafeWaiveAllRent')?.checked||false;
+  const discount=Math.max(0,parseFloat(document.getElementById('cafeDiscountAmount')?.value)||0);
+  if(!guestName||!machineNo||!idCard||!phone){showToast('请完整填写网吧客人姓名、机号、身份证号和手机号','error');return;}
+  const check=verifyChineseIdCard18(idCard);if(!check.valid){showToast('身份证真伪核验未通过：'+check.reason,'error');return;}
+  const checked=Array.from(document.querySelectorAll('[data-cafe-multi-chk]:checked'));if(!checked.length){showToast('请先勾选至少一种要租借的外设','warn');return;}if(checked.length>1&&!['admin','director'].includes(state.role)){showToast('收银员只能单笔办理网吧外设租借，请只选择一种外设','error');return;}
+  const items=[];let raw=0;
+  for(const chk of checked){const periId=chk.dataset.cafeMultiChk;const qty=Math.max(1,parseInt(document.querySelector(`[data-cafe-multi-qty="${periId}"]`)?.value,10)||1);const p=state.peripherals.find(x=>x.id===periId);if(!p||!p.active||p.available<qty){showToast(`【${p?p.name:periId}】可借库存不足`,'error');return;}const itemRaw=qty*p.rentFee;raw+=itemRaw;items.push({p,qty,itemRaw});}
+  const total=waiveAll?0:Math.max(0,raw-discount);const ratio=raw>0?total/raw:0;let allocated=0;let done=0;
+  try{
+    for(let i=0;i<items.length;i++){
+      const x=items[i];let fee;
+      if(waiveAll)fee=0;else if(i===items.length-1)fee=Math.max(0,Math.round((total-allocated)*100)/100);else{fee=Math.round(x.itemRaw*ratio*100)/100;allocated+=fee;}
+      const data=await callPeripheralServerAction({action:'cafe_borrow',bulk:checked.length>1,periId:x.p.id,qty:x.qty,guestName,machineNo,idCard,phone,deposit:i===0?deposit:0,channel,rentFee:fee});
+      state.cafeRentals.unshift(data.rental);done++;
     }
-    const itemRaw = qty * p.rentFee;
-    rawTotalFee += itemRaw;
-    itemsToRent.push({ peri: p, qty, itemRaw });
-  }
-
-  const finalTotalFee = waiveAll ? 0 : Math.max(0, rawTotalFee - discount);
-  const ratio = rawTotalFee > 0 ? finalTotalFee / rawTotalFee : 0;
-
-  itemsToRent.forEach((entry, i) => {
-    const allocFee = waiveAll ? 0 : (i === itemsToRent.length - 1
-      ? Math.max(0, Math.round((finalTotalFee - itemsToRent.slice(0, -1).reduce((s, x) => s + Math.round(x.itemRaw * ratio * 100) / 100, 0)) * 100) / 100)
-      : Math.round(entry.itemRaw * ratio * 100) / 100);
-
-    state.cafeRentals.unshift({
-      id: 'CF' + Date.now() + '_' + i,
-      guestName, idCard, phone, machineNo,
-      periId: entry.peri.id,
-      periName: entry.peri.name,
-      qty: entry.qty,
-      rentFee: allocFee,
-      deposit: i === 0 ? deposit : 0,
-      channel,
-      rentTime: SYS_NOW_STR,
-      operator: state.currentUserLabel
-    });
-
-    state.peripheralBorrowLogs.unshift({
-      id: 'PB' + Date.now() + '_' + i,
-      time: SYS_NOW_STR,
-      targetType: '网吧',
-      targetNo: machineNo + '机',
-      guestName,
-      periName: entry.peri.name,
-      qty: entry.qty,
-      action: allocFee === 0 ? '借出(免租金)' : '借出',
-      amount: allocFee,
-      operator: state.currentUserLabel
-    });
-  });
-
-  reconcileAllPeripherals();
-  showToast(`网吧 ${machineNo}机 已成功借出 ${itemsToRent.length} 种外设，实收租金 ¥${finalTotalFee.toFixed(2)}`, 'success');
-  renderAll();
+    await refreshPeripheralServerState();showToast(`网吧 ${machineNo}机 已借出 ${done} 种外设，实收租金 ¥${total.toFixed(2)}`,'success');renderAll();
+  }catch(e){showToast(e.message+`。已成功提交 ${done} 种，请刷新核对，避免重复提交。`,'error');}
 }
 
 function returnCafeRent(cfId, action = 'return', overrideQty = null) {
   settleCafeRental(cfId, action, overrideQty);
 }
 
-function settleCafeRental(cfId, action, overrideQty = null) {
-  const idx = state.cafeRentals.findIndex(x => x.id === cfId);
-  if (idx === -1) return;
-  const cf = state.cafeRentals[idx];
-  const qtyInp = document.getElementById('cafeSettleQty_' + cfId);
-  const rawQty = overrideQty !== null ? overrideQty : (parseInt(qtyInp?.value, 10) || 1);
-  const settleQty = Math.max(1, Math.min(cf.qty, rawQty));
-
-  if (action === 'return') {
-    state.peripheralBorrowLogs.unshift({
-      id: 'PB' + Date.now(),
-      time: SYS_NOW_STR,
-      targetType: '网吧',
-      targetNo: cf.machineNo + '机',
-      guestName: cf.guestName,
-      periName: cf.periName,
-      qty: settleQty,
-      action: '归还',
-      amount: 0,
-      operator: state.currentUserLabel
-    });
-    cf.qty -= settleQty;
-    if (cf.qty <= 0) state.cafeRentals.splice(idx, 1);
-    reconcileAllPeripherals();
-    showToast(`网吧 ${cf.machineNo}机已归还 ${settleQty} 件【${cf.periName}】，剩余 ${Math.max(0, cf.qty)} 件继续在借`, 'success');
-    renderAll();
-  } else {
-    // 共用“外设损坏报损登记”弹窗（强制填写故障说明）
-    openPeripheralDamageModal({
-      mode: 'cafe_rental',
-      cfId: cf.id,
-      qty: settleQty,
-      periId: cf.periId,
-      periName: cf.periName,
-      sourceLabel: `网吧 ${cf.machineNo}机`,
-      guestName: cf.guestName
-    });
-  }
+async function settleCafeRental(cfId, action='return', overrideQty=null) {
+  const idx=state.cafeRentals.findIndex(x=>x.id===cfId);if(idx===-1)return;const cf=state.cafeRentals[idx],qtyInp=document.getElementById('cafeSettleQty_'+cfId),raw=overrideQty!==null?overrideQty:(parseInt(qtyInp?.value,10)||1),settleQty=Math.max(1,Math.min(cf.qty,raw));
+  if(action==='return'){try{const data=await callPeripheralServerAction({action:'cafe_return',rentalId:cfId,qty:settleQty});if(data.remainingQty<=0)state.cafeRentals.splice(idx,1);else cf.qty=data.remainingQty;await refreshPeripheralServerState();showToast(`网吧 ${cf.machineNo}机已归还 ${settleQty} 件【${cf.periName}】`,'success');renderAll();}catch(e){showToast(e.message,'error');}}else openPeripheralDamageModal({mode:'cafe_rental',cfId:cf.id,qty:settleQty,periId:cf.periId,periName:cf.periName,sourceLabel:`网吧 ${cf.machineNo}机`,guestName:cf.guestName});
 }
 
 // ==================== 4. 前台交接班 ====================
@@ -6467,7 +5721,7 @@ function renderHandoverPage() {
   `).join('') || '<tr><td colspan="9" style="text-align:center;color:#94A3B8;padding:18px;">本班暂无未锁定流水</td></tr>';
 
   const isAdmin = state.role === 'admin';
-  document.getElementById('handoverHistoryList').innerHTML = state.handoverSnapshots.map(h => {
+  document.getElementById('handoverHistoryList').innerHTML = state.handoverSnapshots.filter(h => state.role !== 'cashier' || h.cashier === String(state.currentUserLabel || '').split('：').pop()).map(h => {
     let stBadge = '<span class="badge badge-soon">待管理员审核</span>';
     if (h.auditStatus === 'approved') stBadge = `<span class="badge badge-free">已核准 (${h.auditor})</span>`;
     if (h.auditStatus === 'rejected') stBadge = `<span class="badge badge-overdue">已驳回并恢复状态 (${h.auditNote || ''})</span>`;
@@ -6504,54 +5758,37 @@ function getLedgerExpectedCheckout(ledgerItem) {
   return '—';
 }
   
-function confirmShiftHandover() {
-  const { shiftLedgers, offlineNet, onlineTotal, depositNet } = computeCurrentShiftSummary();
-  if (!shiftLedgers.length) {
-    showToast('当前没有可交班的未锁定流水', 'warn');
-    return;
-  }
-  const snapId = 'HO-' + SYS_TODAY_STR.replace(/-/g, '') + '-' + Math.floor(100 + Math.random() * 900);
-  const lockedIds = shiftLedgers.map(l => l.id);
-  shiftLedgers.forEach(l => { l.locked = true; });
-
-  state.handoverSnapshots.unshift({
-    id: snapId,
-    pushTime: SYS_NOW_STR,
-    date: SYS_TODAY_STR,
-    shift: state.currentShiftName,
-    cashier: state.currentCashier,
-    offlineNet,
-    onlineTotal,
-    depositNet,
-    roomCount: shiftLedgers.length,
-    lockedLedgerIds: lockedIds,
-    auditStatus: 'pending',
-    auditor: '',
-    auditTime: '',
-    auditNote: ''
-  });
-
-  if (state.currentShiftName === '早班') {
-    state.currentShiftName = '夜班';
-    state.currentCashier = '林娜';
-  } else {
-    state.currentShiftName = '早班';
-    state.currentCashier = '张悦';
-  }
-
-  showToast(`交班单 ${snapId} 已生成并锁定本班流水，已切换至【${state.currentShiftName} · ${state.currentCashier}】`, 'success');
-  renderAll();
+async function confirmShiftHandover() {
+  try {
+    const response = await fetch('/api/finance/handover', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'submit', idempotencyKey: 'ho_' + crypto.randomUUID().replace(/-/g, '') })
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.ok) throw new Error(data.error || '交接班失败');
+    const snap = data.snapshot;
+    state.handoverSnapshots.unshift(snap);
+    const locked = new Set(snap.lockedLedgerIds || []);
+    state.ledger.forEach(l => { if (locked.has(l.id)) l.locked = true; });
+    if (data.version) __pmsDbVersion = data.version;
+    await loadTopbarShiftContext();
+    showToast(`交班单 ${snap.id} 已提交，纳入 ${locked.size} 笔流水；等待超级管理员审核后切换下一班`, 'success');
+    renderAll();
+  } catch (err) { showToast(err.message || '交接班失败，请刷新后重试', 'error'); }
 }
 
-function approveHandover(hoId) {
+async function approveHandover(hoId) {
   if (state.role !== 'admin') { showToast('仅管理员可审核交接班', 'error'); return; }
-  const h = state.handoverSnapshots.find(x => x.id === hoId);
-  if (!h) return;
-  h.auditStatus = 'approved';
-  h.auditor = state.currentUserLabel;
-  h.auditTime = SYS_NOW_STR;
-  showToast(`交接班 ${hoId} 已核准`, 'success');
-  renderAll();
+  try {
+    const response = await fetch('/api/finance/handover', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ action:'approve', snapshotId:hoId }) });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.ok) throw new Error(data.error || '交接班审核失败');
+    const idx = state.handoverSnapshots.findIndex(x => x.id === hoId);
+    if (idx >= 0) state.handoverSnapshots[idx] = data.snapshot;
+    if (data.version) __pmsDbVersion = data.version;
+    await loadTopbarShiftContext();
+    showToast(`交接班 ${hoId} 已核准，已自动切换至下一班`, 'success'); renderAll();
+  } catch (err) { showToast(err.message || '交接班审核失败', 'error'); }
 }
 
 function openRejectHandoverModal(hoId) {
@@ -6561,50 +5798,43 @@ function openRejectHandoverModal(hoId) {
   openModal('rejectHandoverModal');
 }
 
-function submitRejectHandover() {
+async function submitRejectHandover() {
   if (state.role !== 'admin') return;
   const reason = document.getElementById('rejectHandoverReason').value.trim();
   if (!reason) { showToast('请填写驳回原因', 'error'); return; }
   const h = state.handoverSnapshots.find(x => x.id === state.modalCtx.rejectHoId);
   if (!h) return;
-
-  h.auditStatus = 'rejected';
-  h.auditor = state.currentUserLabel;
-  h.auditTime = SYS_NOW_STR;
-  h.auditNote = reason;
-
-  if (Array.isArray(h.lockedLedgerIds)) {
-    state.ledger.forEach(l => {
-      if (h.lockedLedgerIds.includes(l.id)) l.locked = false;
-    });
-  }
-  state.currentShiftName = h.shift;
-  state.currentCashier = h.cashier;
-
-  closeModal('rejectHandoverModal');
-  showToast(`交接班 ${h.id} 已驳回，并已恢复至交班前状态（${h.date} ${h.shift} · ${h.cashier}）`, 'warn');
-  renderAll();
+  try {
+    const response = await fetch('/api/finance/handover', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ action:'reject', snapshotId:h.id, note:reason }) });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.ok) throw new Error(data.error || '交接班驳回失败');
+    const idx = state.handoverSnapshots.findIndex(x => x.id === h.id);
+    if (idx >= 0) state.handoverSnapshots[idx] = data.snapshot;
+    const unlocked = new Set(data.unlockedLedgerIds || []);
+    state.ledger.forEach(l => { if (unlocked.has(l.id)) l.locked = false; });
+    if (data.activeShiftReverted && data.activeShift?.shift_name) { state.currentShiftName = data.activeShift.shift_name; state.currentCashier = data.activeShift.cashier || state.currentCashier; }
+    await loadTopbarShiftContext();
+    if (data.version) __pmsDbVersion = data.version;
+    closeModal('rejectHandoverModal');
+    showToast(`交接班 ${h.id} 已驳回，${unlocked.size} 笔流水已解锁，原班次继续营业`, 'warn');
+    renderAll();
+  } catch (err) { showToast(err.message || '交接班驳回失败', 'error'); }
 }
 
 // ==================== 5. 账目查询统计 ====================
 function renderStatsPage() {
   syncStatDateDefaultsToToday(false);
   const dim = document.getElementById('statDimension').value;
-  document.getElementById('statDateWrap').style.display = dim === 'day' ? 'flex' : 'none';
+  document.getElementById('statDateWrap').style.display = (dim === 'day' || dim === 'shift') ? 'flex' : 'none';
   document.getElementById('statMonthWrap').style.display = dim === 'month' ? 'flex' : 'none';
   document.getElementById('statShiftWrap').style.display = dim === 'shift' ? 'flex' : 'none';
 
   const area = document.getElementById('statsProtectedArea');
-  if (state.role !== 'admin') {
-    area.innerHTML = `
-      <div class="card" style="text-align:center;padding:36px 20px;">
-        <div style="font-size:16px;font-weight:700;color:#0F172A;margin-bottom:6px;">账目查询统计仅限【管理员】查看</div>
-        <div style="font-size:12px;color:#64748B;margin-bottom:14px;">当前身份为【${state.currentUserLabel}】，切换至管理员后可查看按天、按月、按班次账目统计与跨班调账。</div>
-        <button class="btn-secondary" onclick="logoutToLogin()">退出并使用管理员账号登录</button>
-      </div>
-    `;
+  if (state.role === 'cashier' && dim === 'month') {
+    area.innerHTML = '<div class="card" style="padding:28px;text-align:center;color:#64748B;">收银员暂不开放月度财务统计，请使用日统计或班次统计。</div>';
     return;
   }
+
 
   const dayVal = document.getElementById('statDateInput').value;
   const monthVal = document.getElementById('statMonthInput').value;
@@ -6613,7 +5843,7 @@ function renderStatsPage() {
   const matched = state.ledger.filter(l => {
     if (dim === 'day') return l.date === dayVal;
     if (dim === 'month') return l.date.startsWith(monthVal);
-    if (dim === 'shift') return shiftVal === 'ALL' ? true : l.shift === shiftVal;
+    if (dim === 'shift') return l.date === dayVal && (shiftVal === 'ALL' || l.shift === shiftVal);
     return true;
   });
 
@@ -6633,17 +5863,18 @@ function renderStatsPage() {
   });
 
   const cafeRev = state.cafeRentals
-    .filter(c => dim === 'day' ? c.rentTime.startsWith(dayVal) : dim === 'month' ? c.rentTime.startsWith(monthVal) : true)
+    .filter(c => dim === 'day' ? c.rentTime.startsWith(dayVal) : dim === 'month' ? c.rentTime.startsWith(monthVal) : false)
     .reduce((s, c) => s + (c.rentFee || 0), 0);
 
   const totalRoomAndCafe = offlineRev + onlineRev + cafeRev;
+  const cafeScopeNote = dim === 'shift' ? '班次统计暂不计入网吧外设租金（租赁记录尚未保存班次归属）' : `网吧外设租金 ¥${cafeRev}`;
 
   area.innerHTML = `
     <div class="kpi-grid">
       <div class="kpi-card">
         <div class="kpi-label"><span>房费 + 网吧外设营收</span><span class="badge badge-free">营业收入</span></div>
         <div class="kpi-val" style="color:#4F46E5;">¥${totalRoomAndCafe}</div>
-        <div class="kpi-sub">线下房费 ¥${offlineRev} · 线上房费 ¥${onlineRev} · 网吧外设 ¥${cafeRev}</div>
+        <div class="kpi-sub">线下房费 ¥${offlineRev} · 线上房费 ¥${onlineRev} · ${cafeScopeNote}</div>
       </div>
       <div class="kpi-card">
         <div class="kpi-label"><span>线下收款净额</span><span class="badge ch-offline">线下渠道</span></div>
@@ -6693,13 +5924,13 @@ function renderStatsPage() {
               <th>押金</th>
               <th>预计退房时间</th>
               <th>收银员</th>
-              <th>管理员跨班调账</th>
+              <th>跨班调账</th>
             </tr>
           </thead>
           <tbody>
             ${matched.map(l => {
-              const prevShiftLabel = l.shift === '夜班' ? '早班' : '上一班(夜班)';
-              const nextShiftLabel = l.shift === '早班' ? '夜班' : '下一班(早班)';
+              const prevShiftLabel = l.shift === '夜班' ? '白班' : '上一班(夜班)';
+              const nextShiftLabel = l.shift === '白班' ? '夜班' : '下一班(白班)';
               return `
                 <tr>
                   <td>${formatFullDateTimeStr(l.date + ' ' + l.time)}</td>
@@ -6716,8 +5947,7 @@ function renderStatsPage() {
                   <td>${getLedgerExpectedCheckout(l)}</td>
                   <td>${l.cashier}</td>
                   <td style="display:flex;gap:5px;flex-wrap:wrap;">
-                    <button class="btn-secondary btn-sm" onclick="openTransferShiftModal('${l.id}', 'prev')">转入${prevShiftLabel}</button>
-                    <button class="btn-indigo-soft btn-sm" onclick="openTransferShiftModal('${l.id}', 'next')">转入${nextShiftLabel}</button>
+                    ${state.role === 'admin' ? `<button class="btn-secondary btn-sm" onclick="openTransferShiftModal('${l.id}', 'prev')">转入${prevShiftLabel}</button><button class="btn-indigo-soft btn-sm" onclick="openTransferShiftModal('${l.id}', 'next')">转入${nextShiftLabel}</button>` : '<span class="badge badge-cleaning">仅查看</span>'}
                   </td>
                 </tr>
               `;
@@ -6737,8 +5967,8 @@ function openTransferShiftModal(ledgerId, dir) {
   state.modalCtx.transferDir = dir;
 
   const targetShift = dir === 'prev'
-    ? (item.shift === '夜班' ? '早班' : '上一班(夜班)')
-    : (item.shift === '早班' ? '夜班' : '下一班(早班)');
+    ? (item.shift === '夜班' ? '白班' : '上一班(夜班)')
+    : (item.shift === '白班' ? '夜班' : '下一班(白班)');
 
   document.getElementById('tfModalTitle').textContent = `管理员 · 房费跨班转移（${item.roomId}房 · ${item.guestName}）`;
   document.getElementById('tfShiftInfoBox').innerHTML = `当前所属班次：<strong>${item.date} ${item.shift}</strong> · 业务：<strong>${item.desc}</strong> · 房费金额：<strong>¥${item.fee}</strong>`;
@@ -6762,16 +5992,16 @@ function submitTransferLedger() {
 
   if (dir === 'prev') {
     if (oldShift === '夜班') {
-      newShift = '早班';
+      newShift = '白班';
     } else {
       newShift = '夜班';
       newDate = addDaysStr(item.date, -1);
     }
   } else {
-    if (oldShift === '早班') {
+    if (oldShift === '白班') {
       newShift = '夜班';
     } else {
-      newShift = '早班';
+      newShift = '白班';
       newDate = addDaysStr(item.date, 1);
     }
   }
@@ -6788,14 +6018,14 @@ function submitTransferLedger() {
 // ==================== 6. 管理员夜审核查 ====================
 function renderAuditPage() {
   const container = document.getElementById('auditPageContainer');
-  if (state.role !== 'admin') {
-    container.innerHTML = `
-      <div class="card" style="text-align:center;padding:36px 20px;">
-        <div style="font-size:16px;font-weight:700;color:#0F172A;margin-bottom:6px;">夜审核查仅限【管理员】操作</div>
-        <div style="font-size:12px;color:#64748B;margin-bottom:14px;">收银员不可自行审核低价开房或退差单，请切换至管理员账号。</div>
-        <button class="btn-secondary" onclick="logoutToLogin()">退出并使用管理员账号登录</button>
-      </div>
-    `;
+  if (state.role === 'cashier') {
+    container.innerHTML = '<div class="card" style="padding:28px;text-align:center;color:#64748B;">收银员无权查看财务审核记录。</div>';
+    return;
+  }
+  const isAdmin = state.role === 'admin';
+  if (state.role === 'director') {
+    container.innerHTML = '<div class="card"><div style="font-weight:700;font-size:16px;margin-bottom:6px;">财务审计记录</div><div id="financeAuditEventsPanel">正在读取财务审计记录…</div></div>';
+    loadFinanceAuditEvents();
     return;
   }
 
@@ -6803,8 +6033,8 @@ function renderAuditPage() {
 
   container.innerHTML = `
     <div class="card" style="margin-bottom:16px;">
-      <div style="font-weight:700;font-size:16px;margin-bottom:4px;">管理员夜审核查台</div>
-      <div style="font-size:12px;color:#64748B;">自动标出线下低价开房与降级/特批退差单；支持一键【核准】或【驳回并补差价】生成补差追缴单。</div>
+      <div style="font-weight:700;font-size:16px;margin-bottom:4px;">夜审核查记录</div>
+      <div style="font-size:12px;color:#64748B;">自动标出线下低价开房与降级/特批退差单。审核及补差处理由管理员统一完成。</div>
     </div>
 
     <div class="card" style="margin-bottom:16px;">
@@ -6821,7 +6051,7 @@ function renderAuditPage() {
               <th>标准/实收</th>
               <th>预计退房时间</th>
               <th>风控标记</th>
-              <th>夜审操作</th>
+              <th>处理状态</th>
             </tr>
           </thead>
           <tbody>
@@ -6844,10 +6074,7 @@ function renderAuditPage() {
                   <td>¥${l.stdFee} / <strong style="color:${l.fee < 0 ? '#DC2626' : '#0F172A'}">${l.fee < 0 ? '-¥' + Math.abs(l.fee) : '¥' + l.fee}</strong></td>
                   <td>${getLedgerExpectedCheckout(l)}</td>
                   <td>${riskBadge}</td>
-                  <td style="display:flex;gap:6px;flex-wrap:wrap;">
-                    <button class="btn-success btn-sm" onclick="approveAuditLedger('${l.id}')">核准</button>
-                    <button class="btn-danger btn-sm" onclick="openAuditRejectDiffModal('${l.id}')">驳回并补差价</button>
-                  </td>
+                  <td>${l.auditStatus === 'approved' ? '<span class="badge badge-free">已核准</span>' : l.auditStatus === 'rejected_diff' ? '<span class="badge badge-overdue">已驳回并补差</span>' : '<span class="badge badge-soon">待管理员处理</span>'}${isAdmin && (l.auditStatus === 'pending' || l.auditStatus === 'flagged_refund') ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:5px;"><button class="btn-success btn-sm" onclick="approveAuditLedger('${l.id}')">核准</button><button class="btn-danger btn-sm" onclick="openAuditRejectDiffModal('${l.id}')">驳回并补差价</button></div>` : ''}</td>
                 </tr>
               `;
             }).join('') || '<tr><td colspan="8" style="text-align:center;color:#059669;padding:18px;">当前无待夜审线下流水</td></tr>'}
@@ -6888,6 +6115,21 @@ function renderAuditPage() {
       </div>
     </div>
   `;
+  container.innerHTML += '<div class="card" style="margin-top:16px;"><div style="font-weight:700;font-size:15px;margin-bottom:10px;">财务审计记录</div><div id="financeAuditEventsPanel">正在读取财务审计记录…</div></div>';
+  loadFinanceAuditEvents();
+}
+
+async function loadFinanceAuditEvents() {
+  if (!['admin','director'].includes(state.role)) return;
+  const target = document.getElementById('financeAuditEventsPanel');
+  if (!target) return;
+  try {
+    const res = await fetch('/api/finance/audit-log', { cache:'no-store' });
+    const data = await res.json();
+    if (!res.ok || !data.ok) throw new Error(data.error || '读取失败');
+    const rows = data.events || [];
+    target.innerHTML = rows.length ? `<div class="table-wrap"><table><thead><tr><th>时间</th><th>业务日期/班次</th><th>事件</th><th>金额</th><th>押金</th><th>经办人</th></tr></thead><tbody>${rows.map(e => `<tr><td>${escapeHtml(e.createdAt)}</td><td>${escapeHtml(e.bizDate)} · ${escapeHtml(e.shiftName)}</td><td>${escapeHtml(e.eventKind)}<div style="font-size:11px;color:#94A3B8;">${escapeHtml(e.ledgerId)}</div></td><td>¥${Number(e.amount||0).toFixed(2)}</td><td>¥${Number(e.deposit||0).toFixed(2)}</td><td>${escapeHtml(e.operatorName)} · ${escapeHtml(e.operatorRole)}</td></tr>`).join('')}</tbody></table></div>` : '<div style="padding:16px;color:#94A3B8;text-align:center;">暂无财务审计事件</div>';
+  } catch (e) { target.textContent = e.message || '读取财务审计记录失败'; }
 }
 
 function approveAuditLedger(id) {
@@ -6941,7 +6183,7 @@ function submitAuditRejectWithDiff() {
 
 // ==================== 7. 房价管理 ====================
 function renderPricingPage() {
-  const isAdmin = state.role === 'admin' || state.role === 'super_admin';
+  const isAdmin = state.role === 'admin';
   const container = document.getElementById('pricingPageContainer');
 
   container.innerHTML = `
@@ -7000,30 +6242,25 @@ function renderPricingPage() {
   `;
 }
 
-function saveRoomPriceRule(roomId) {
-  if (state.role !== 'admin' && state.role !== 'super_admin') { showToast('仅管理员可修改价格与最大入住天数', 'error'); return; }
-  const r = state.rooms.find(x => x.id === roomId);
-  if (!r) return;
-  r.todayDayPrice = Math.max(0, parseFloat(document.getElementById('todayDay_' + roomId).value) || 0);
-  r.maxCheckInDays = Math.max(1, parseInt(document.getElementById('maxDays_' + roomId).value, 10) || 1);
-  r.todayHourPrice = Math.max(0, parseFloat(document.getElementById('todayHour_' + roomId).value) || 0);
-  r.defaultDayPrice = Math.max(0, parseFloat(document.getElementById('defDay_' + roomId).value) || 0);
-  r.defaultHourPrice = Math.max(0, parseFloat(document.getElementById('defHour_' + roomId).value) || 0);
-  showToast(`已保存 ${roomId}房 价格与最大入住天数（${r.maxCheckInDays}天）`, 'success');
-  renderAll();
+async function saveRoomPriceRule(roomId) {
+  if (state.role !== 'admin') { showToast('仅管理员可修改价格与最大入住天数', 'error'); return; }
+  const r = state.rooms.find(x => x.id === roomId); if (!r) return;
+  const prices={todayDayPrice:Math.max(0,parseFloat(document.getElementById('todayDay_'+roomId).value)||0),maxCheckInDays:Math.max(1,parseInt(document.getElementById('maxDays_'+roomId).value,10)||1),todayHourPrice:Math.max(0,parseFloat(document.getElementById('todayHour_'+roomId).value)||0),defaultDayPrice:Math.max(0,parseFloat(document.getElementById('defDay_'+roomId).value)||0),defaultHourPrice:Math.max(0,parseFloat(document.getElementById('defHour_'+roomId).value)||0)};
+  try { const res=await fetch('/api/rooms',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'prices',roomNo:roomId,...prices})}); const data=await res.json(); if(!res.ok||!data.ok) throw new Error(data.error||'房价保存失败'); await refreshPeripheralServerState(); showToast(`已保存 ${roomId}房价格与最大入住天数（${prices.maxCheckInDays}天）`,'success'); renderAll(); } catch(e){showToast(e.message||'房价保存失败','error');}
 }
 
 // ==================== 8. 房间管理 ====================
 function renderRoomManagePage() {
-  const isAdmin = state.role === 'admin' || state.role === 'super_admin';
+  const isAdmin = state.role === 'admin';
+  const canEditPc = canManageRoomComputer();
   const container = document.getElementById('roomManagePageContainer');
   container.innerHTML = `
     <div class="card" style="margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
       <div>
         <div style="font-weight:700;font-size:16px;">房间管理（共 ${state.rooms.length} 间房）</div>
-        <div style="font-size:12px;color:#64748B;">${isAdmin ? '支持添加新房间、修改房号/房型与电脑配置、删除空闲房间；房态看板实时同步。' : '当前为收银员只读视图，管理房间请切换为管理员。'}</div>
+        <div style="font-size:12px;color:#64748B;">${isAdmin ? '超级管理员可管理房间、房型、价格及电脑配置。' : canEditPc ? '主管可添加房间、修改电脑配置，不可修改房号、房型或房价。' : '收银员只读查看房间信息。'}</div>
       </div>
-      <button class="btn-primary" ${isAdmin ? '' : 'disabled'} onclick="openAddRoomModal()">+ 添加新房间</button>
+      <button class="btn-primary" ${['admin','director'].includes(state.role) ? '' : 'disabled'} onclick="openAddRoomModal()">+ 添加新房间</button>
     </div>
 
     <div class="rooms-grid">
@@ -7048,23 +6285,23 @@ function renderRoomManagePage() {
               </div>
               <div class="form-group">
                 <label class="form-label">CPU</label>
-                <input type="text" id="rmCpu_${r.id}" value="${r.pc.cpu}" ${isAdmin ? '' : 'readonly'}>
+                <input type="text" id="rmCpu_${r.id}" value="${r.pc.cpu}" ${canEditPc ? '' : 'readonly'}>
               </div>
               <div class="form-group">
                 <label class="form-label">显卡</label>
-                <input type="text" id="rmGpu_${r.id}" value="${r.pc.gpu}" ${isAdmin ? '' : 'readonly'}>
+                <input type="text" id="rmGpu_${r.id}" value="${r.pc.gpu}" ${canEditPc ? '' : 'readonly'}>
               </div>
               <div class="form-group">
                 <label class="form-label">显示器</label>
-                <input type="text" id="rmMon_${r.id}" value="${r.pc.monitor}" ${isAdmin ? '' : 'readonly'}>
+                <input type="text" id="rmMon_${r.id}" value="${r.pc.monitor}" ${canEditPc ? '' : 'readonly'}>
               </div>
               <div class="form-group">
                 <label class="form-label">内存</label>
-                <input type="text" id="rmRam_${r.id}" value="${r.pc.ram}" ${isAdmin ? '' : 'readonly'}>
+                <input type="text" id="rmRam_${r.id}" value="${r.pc.ram}" ${canEditPc ? '' : 'readonly'}>
               </div>
             </div>
             <div style="display:flex;gap:8px;margin-top:12px;">
-              <button class="btn-primary btn-sm" style="flex:1;" ${isAdmin ? '' : 'disabled'} onclick="saveRoomManageRow('${r.id}')">保存房间修改</button>
+              <button class="btn-primary btn-sm" style="flex:1;" ${canEditPc ? '' : 'disabled'} onclick="saveRoomManageRow('${r.id}')">保存房间修改</button>
               <button class="btn-danger btn-sm" ${isAdmin && r.status === 'free' ? '' : 'disabled'} onclick="deleteRoomRow('${r.id}')">删除房间</button>
             </div>
           </div>
@@ -7074,37 +6311,40 @@ function renderRoomManagePage() {
   `;
 }
 
-function saveRoomManageRow(roomId) {
-  if (state.role !== 'admin' && state.role !== 'super_admin') { showToast('仅管理员可修改房间配置', 'error'); return; }
-  const r = state.rooms.find(x => x.id === roomId);
-  if (!r) return;
-  const newNoEl = document.getElementById('rmNo_' + roomId);
-  const newNo = newNoEl ? newNoEl.value.trim() : '';
-  if (newNo && newNo !== r.id) {
-    if (state.rooms.some(x => x.id === newNo)) { showToast(`房号 ${newNo} 已存在`, 'error'); return; }
-    r.id = newNo;
-  }
-  r.type = document.getElementById('rmType_' + roomId).value.trim() || r.type;
-  r.pc.cpu = document.getElementById('rmCpu_' + roomId).value.trim() || r.pc.cpu;
-  r.pc.gpu = document.getElementById('rmGpu_' + roomId).value.trim() || r.pc.gpu;
-  r.pc.monitor = document.getElementById('rmMon_' + roomId).value.trim() || r.pc.monitor;
-  r.pc.ram = document.getElementById('rmRam_' + roomId).value.trim() || r.pc.ram;
-  showToast(`已保存 ${r.id}房 房型与电脑配置`, 'success');
-  renderAll();
+async function saveRoomManageRow(roomId) {
+  if (!canManageRoomComputer()) { showToast('仅主管及超级管理员可修改电脑配置', 'error'); return; }
+  const r = state.rooms.find(x => x.id === roomId); if (!r) return;
+  const isAdmin = state.role === 'admin';
+  const payload = {
+    action:'update', roomNo:roomId,
+    newRoomNo: isAdmin ? (document.getElementById('rmNo_' + roomId)?.value.trim() || roomId) : roomId,
+    type: isAdmin ? (document.getElementById('rmType_' + roomId)?.value.trim() || r.type) : r.type,
+    pc:{
+      cpu:document.getElementById('rmCpu_' + roomId).value.trim(),
+      gpu:document.getElementById('rmGpu_' + roomId).value.trim(),
+      monitor:document.getElementById('rmMon_' + roomId).value.trim(),
+      ram:document.getElementById('rmRam_' + roomId).value.trim()
+    }
+  };
+  try {
+    const res=await fetch('/api/rooms',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    const data=await res.json(); if(!res.ok||!data.ok) throw new Error(data.error||'保存失败');
+    await refreshPeripheralServerState();
+    showToast(`已保存房间 ${payload.newRoomNo} 的配置`, 'success'); renderAll();
+  } catch(e) { showToast(e.message||'保存失败','error'); }
 }
 
-function deleteRoomRow(roomId) {
-  if (state.role !== 'admin' && state.role !== 'super_admin') { showToast('仅管理员可删除房间', 'error'); return; }
-  const r = state.rooms.find(x => x.id === roomId);
-  if (!r) return;
-  if (r.status !== 'free') { showToast('只能删除“空闲”状态的房间', 'error'); return; }
-  state.rooms = state.rooms.filter(x => x.id !== roomId);
-  showToast(`已删除空闲房间 ${roomId}房`, 'success');
-  renderAll();
+async function deleteRoomRow(roomId) {
+  if (state.role !== 'admin') { showToast('仅管理员可删除房间', 'error'); return; }
+  const r=state.rooms.find(x=>x.id===roomId); if(!r) return;
+  if(r.status!=='free'||r.stay){showToast('只能删除空闲且没有入住信息的房间','error');return;}
+  if(!confirm(`确定删除 ${roomId} 房间吗？`)) return;
+  try { const res=await fetch('/api/rooms',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'delete',roomNo:roomId})}); const data=await res.json(); if(!res.ok||!data.ok) throw new Error(data.error||'删除失败'); await refreshPeripheralServerState(); showToast(`已删除 ${roomId} 房`, 'success'); renderAll(); }
+  catch(e){showToast(e.message||'删除失败','error');}
 }
 
 function openAddRoomModal() {
-  if (state.role !== 'admin' && state.role !== 'super_admin') { showToast('仅管理员可添加新房间', 'error'); return; }
+  if (!['admin','director'].includes(state.role)) { showToast('仅主管及超级管理员可添加新房间', 'error'); return; }
   document.getElementById('newRoomId').value = '';
   document.getElementById('newRoomType').value = '豪华双人开黑房';
   document.getElementById('newRoomDayPrice').value = 288;
@@ -7112,8 +6352,8 @@ function openAddRoomModal() {
   openModal('addRoomModal');
 }
 
-function submitAddRoom() {
-  if (state.role !== 'admin' && state.role !== 'super_admin') return;
+async function submitAddRoom() {
+  if (!['admin','director'].includes(state.role)) return;
   const id = document.getElementById('newRoomId').value.trim();
   const type = document.getElementById('newRoomType').value.trim();
   const dayP = parseFloat(document.getElementById('newRoomDayPrice').value) || 228;
@@ -7121,27 +6361,23 @@ function submitAddRoom() {
   if (!id || !type) { showToast('请填写房号和房型名称', 'error'); return; }
   if (state.rooms.some(r => r.id === id)) { showToast(`房号 ${id} 已存在`, 'error'); return; }
 
-  state.rooms.push({
-    id, type,
-    todayDayPrice: dayP, maxCheckInDays: 1, todayHourPrice: hourP, defaultDayPrice: dayP, defaultHourPrice: hourP,
-    otaBottomRef: Math.max(98, dayP - 40),
-    status: 'free',
-    pc: {
-      cpu: document.getElementById('newRoomCpu').value.trim() || 'i7-14700KF',
-      gpu: document.getElementById('newRoomGpu').value.trim() || 'RTX 4070 Super',
-      monitor: document.getElementById('newRoomMonitor').value.trim() || 'ROG 27寸 2K 240Hz',
-      ram: document.getElementById('newRoomRam').value.trim() || '32GB DDR5'
-    },
-    stay: null
-  });
-  closeModal('addRoomModal');
-  showToast(`已添加新房间 ${id}房（${type}）`, 'success');
-  renderAll();
+  try {
+    const pc={cpu:document.getElementById('newRoomCpu').value.trim()||'i7-14700KF',gpu:document.getElementById('newRoomGpu').value.trim()||'RTX 4070 Super',monitor:document.getElementById('newRoomMonitor').value.trim()||'ROG 27寸 2K 240Hz',ram:document.getElementById('newRoomRam').value.trim()||'32GB DDR5'};
+    const res=await fetch('/api/rooms',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'create',roomNo:id,type,dayPrice:dayP,hourPrice:hourP,pc})});
+    const data=await res.json(); if(!res.ok||!data.ok) throw new Error(data.error||'添加失败');
+    await refreshPeripheralServerState(); closeModal('addRoomModal'); showToast(`已添加新房间 ${id}房（${type}），初始状态为空闲`, 'success'); renderAll();
+  } catch(e) { showToast(e.message||'添加失败','error'); }
 }
 
 // ==================== 9. 收银与平台设置（线下渠道停用/修改/删除/排序 + 外设分类增删改/排序） ====================
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+}
+
 function renderSettingsPage() {
   const isAdmin = state.role === 'admin';
+  const canManageCategories = ['admin','director'].includes(state.role);
+  const canCreateStaff = ['admin','director'].includes(state.role);
   const container = document.getElementById('settingsPageContainer');
 
   container.innerHTML = `
@@ -7207,34 +6443,34 @@ function renderSettingsPage() {
 
     <!-- 外设分类管理：支持增加、删除、修改和排序 -->
     <div class="card" style="margin-bottom:16px;">
-      <div style="font-weight:700;font-size:15px;margin-bottom:4px;">外设分类管理（支持增加、删除、修改和排序）</div>
+      <div style="font-weight:700;font-size:15px;margin-bottom:4px;">外设分类管理（主管及超级管理员可增加、删除、修改和排序）</div>
       <div style="font-size:12px;color:#64748B;margin-bottom:10px;">调整外设分类顺序或增删改分类名称后，外设库存管理、酒店租借与网吧租借分类筛选立即同步。</div>
       <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;">
         ${state.peripheralCategories.map((cat, idx) => `
           <div style="display:flex;align-items:center;justify-content:space-between;background:#F8FAFC;padding:8px 12px;border-radius:10px;border:1px solid #E2E8F0;gap:8px;flex-wrap:wrap;">
             <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:210px;">
               <span class="badge badge-occupied">#${idx + 1}</span>
-              <input type="text" id="periCatEdit_${idx}" value="${cat}" ${isAdmin ? '' : 'disabled'} style="max-width:200px;height:36px !important;line-height:34px !important;font-size:14px !important;">
+              <input type="text" id="periCatEdit_${idx}" value="${cat}" ${canManageCategories ? '' : 'disabled'} style="max-width:200px;height:36px !important;line-height:34px !important;font-size:14px !important;">
             </div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              <button class="btn-secondary btn-sm" ${isAdmin && idx > 0 ? '' : 'disabled'} onclick="movePeriCategory(${idx}, -1)">上移</button>
-              <button class="btn-secondary btn-sm" ${isAdmin && idx < state.peripheralCategories.length - 1 ? '' : 'disabled'} onclick="movePeriCategory(${idx}, 1)">下移</button>
-              <button class="btn-indigo-soft btn-sm" ${isAdmin ? '' : 'disabled'} onclick="renamePeriCategory(${idx})">修改分类</button>
-              <button class="btn-danger btn-sm" ${isAdmin ? '' : 'disabled'} onclick="deletePeriCategory(${idx})">删除分类</button>
+              <button class="btn-secondary btn-sm" ${canManageCategories && idx > 0 ? '' : 'disabled'} onclick="movePeriCategory(${idx}, -1)">上移</button>
+              <button class="btn-secondary btn-sm" ${canManageCategories && idx < state.peripheralCategories.length - 1 ? '' : 'disabled'} onclick="movePeriCategory(${idx}, 1)">下移</button>
+              <button class="btn-indigo-soft btn-sm" ${canManageCategories ? '' : 'disabled'} onclick="renamePeriCategory(${idx})">修改分类</button>
+              <button class="btn-danger btn-sm" ${canManageCategories ? '' : 'disabled'} onclick="deletePeriCategory(${idx})">删除分类</button>
             </div>
           </div>
         `).join('')}
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <input type="text" id="newPeriCategoryInput" placeholder="输入新外设分类名称，如：直播声卡 / 显示器支架" ${isAdmin ? '' : 'disabled'} style="max-width:300px;">
-        <button class="btn-primary" ${isAdmin ? '' : 'disabled'} onclick="addPeriCategory()">+ 添加外设分类</button>
+        <input type="text" id="newPeriCategoryInput" placeholder="输入新外设分类名称，如：直播声卡 / 显示器支架" ${canManageCategories ? '' : 'disabled'} style="max-width:300px;">
+        <button class="btn-primary" ${canManageCategories ? '' : 'disabled'} onclick="addPeriCategory()">+ 添加外设分类</button>
       </div>
     </div>
 
     <!-- 员工与管理员账号管理（持久化存储在 D1 数据库 users 表） -->
     <div class="card" style="margin-bottom:16px;">
-      <div style="font-weight:700;font-size:15px;margin-bottom:4px;">员工与管理员账号管理（云端数据库验证 · 支持新增、改密、改角色与停启用）</div>
-      <div style="font-size:12px;color:#64748B;margin-bottom:10px;">普通收银员账号与管理员账号各自独立，密码经加盐哈希后保存至云端数据库。</div>
+      <div style="font-weight:700;font-size:15px;margin-bottom:4px;">员工与管理员账号管理（云端数据库验证 · 主管可创建收银员并重置密码；超级管理员可完整管理员工账号）</div>
+      <div style="font-size:12px;color:#64748B;margin-bottom:10px;">Cashier、director 与 admin 三种角色各自独立，密码经加盐哈希后保存至云端数据库。</div>
       <div class="table-wrap" style="margin-bottom:12px;">
         <table>
           <thead>
@@ -7255,50 +6491,82 @@ function renderSettingsPage() {
       <div class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));align-items:end;background:#F8FAFC;padding:12px;border-radius:10px;border:1px solid #E2E8F0;">
         <div class="form-group">
           <label class="form-label">新登录账号 *</label>
-          <input type="text" id="newAccountUsername" placeholder="如：shouyin02" ${isAdmin ? '' : 'disabled'}>
+          <input type="text" id="newAccountUsername" placeholder="如：shouyin02" ${canCreateStaff ? '' : 'disabled'}>
         </div>
         <div class="form-group">
           <label class="form-label">员工/店长姓名 *</label>
-          <input type="text" id="newAccountDisplayName" placeholder="如：林娜" ${isAdmin ? '' : 'disabled'}>
+          <input type="text" id="newAccountDisplayName" placeholder="如：林娜" ${canCreateStaff ? '' : 'disabled'}>
         </div>
         <div class="form-group">
           <label class="form-label">账号角色 *</label>
           <select id="newAccountRole" ${isAdmin ? '' : 'disabled'}>
-            <option value="cashier">普通收银员 (cashier)</option>
-            <option value="admin">管理员 (admin)</option>
+            <option value="cashier">Cashier（收银员）</option>
+            <option value="director">director（主管）</option>
+            <option value="admin">admin（超级管理员）</option>
           </select>
         </div>
         <div class="form-group">
           <label class="form-label">初始登录密码 *</label>
-          <input type="password" id="newAccountPassword" placeholder="至少6位密码" ${isAdmin ? '' : 'disabled'}>
+          <input type="password" id="newAccountPassword" placeholder="至少6位密码" ${canCreateStaff ? '' : 'disabled'}>
         </div>
         <div class="form-group">
-          <button type="button" class="btn-primary" ${isAdmin ? '' : 'disabled'} onclick="submitCreateDbUser()">+ 新增数据库账号</button>
+          <button type="button" class="btn-primary" ${canCreateStaff ? '' : 'disabled'} onclick="submitCreateDbUser()">+ 新增数据库账号</button>
         </div>
       </div>
     </div>
 
     <!-- 线上核销平台管理 -->
     <div class="card">
-      <div style="font-weight:700;font-size:15px;margin-bottom:10px;">线上核销平台管理</div>
+      <div style="font-weight:700;font-size:15px;margin-bottom:4px;">线上核销平台管理</div>
+      <div style="font-size:12px;color:#64748B;margin-bottom:12px;">主管可添加、启用和停用平台；超级管理员可修改名称、删除平台及调整显示顺序。</div>
       <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;">
-        ${state.otaPlatforms.map(p => `
-          <div style="display:flex;align-items:center;justify-content:space-between;background:#F8FAFC;padding:8px 12px;border-radius:10px;border:1px solid #E2E8F0;">
-            <div>
-              <strong>${p.name}</strong>
+        ${state.otaPlatforms.map((p, index) => `
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:#F8FAFC;padding:8px 12px;border-radius:10px;border:1px solid #E2E8F0;">
+            <div style="min-width:0;">
+              <strong>${escapeHtml(String(p.name || ''))}</strong>
               <span class="badge ${p.enabled ? 'badge-free' : 'badge-cleaning'}" style="margin-left:8px;">${p.enabled ? '已启用' : '已停用'}</span>
+              <span style="font-size:11px;color:#94A3B8;margin-left:6px;">${index + 1}</span>
             </div>
-            <button class="btn-secondary btn-sm" ${isAdmin ? '' : 'disabled'} onclick="toggleOtaPlatform('${p.id}')">${p.enabled ? '停用' : '启用'}</button>
+            <div style="display:flex;gap:5px;flex-shrink:0;">
+              <button class="btn-secondary btn-sm" ${index === 0 || !isAdmin ? 'disabled' : ''} onclick="moveOtaPlatform('${p.id}',-1)" title="上移">↑</button>
+              <button class="btn-secondary btn-sm" ${index === state.otaPlatforms.length - 1 || !isAdmin ? 'disabled' : ''} onclick="moveOtaPlatform('${p.id}',1)" title="下移">↓</button>
+              <button class="btn-secondary btn-sm" ${isAdmin ? '' : 'disabled'} onclick="editOtaPlatform('${p.id}')">修改</button>
+              <button class="btn-secondary btn-sm" ${['admin','director'].includes(state.role) ? '' : 'disabled'} onclick="toggleOtaPlatform('${p.id}')">${p.enabled ? '停用' : '启用'}</button>
+              <button class="btn-danger btn-sm" ${isAdmin ? '' : 'disabled'} onclick="deleteOtaPlatform('${p.id}')">删除</button>
+            </div>
           </div>
-        `).join('')}
+        `).join('') || '<div style="color:#94A3B8;font-size:13px;padding:12px;">暂无线上核销平台</div>'}
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <input type="text" id="newOtaPlatformInput" placeholder="输入新线上平台名称，如：飞猪旅行" ${isAdmin ? '' : 'disabled'} style="max-width:260px;">
-        <button class="btn-primary" ${isAdmin ? '' : 'disabled'} onclick="addOtaPlatform()">+ 添加线上平台</button>
+        <input type="text" id="newOtaPlatformInput" placeholder="输入新线上平台名称，如：飞猪旅行" ${['admin','director'].includes(state.role) ? '' : 'disabled'} style="max-width:260px;">
+        <button class="btn-primary" ${['admin','director'].includes(state.role) ? '' : 'disabled'} onclick="addOtaPlatform()">+ 添加线上平台</button>
       </div>
     </div>
   `;
   loadAndRenderDbUsers();
+}
+
+async function loadTopbarShiftContext() {
+  const badge = document.getElementById('topbarShiftBadge');
+  if (!badge) return;
+  try {
+    const res = await fetch('/api/finance/shift-context', { cache: 'no-store' });
+    const data = await res.json();
+    if (!res.ok || !data.ok) throw new Error(data.error || '读取失败');
+    const sh = data.activeShift;
+    if (!sh) {
+      badge.textContent = '班次初始化中';
+      badge.title = '正在初始化营业班次';
+      return;
+    }
+    state.currentShiftName = sh.shift_name;
+    badge.textContent = `${sh.shift_name}${sh.status === 'pending' ? ' · 交班审核中' : ''}`;
+    badge.title = `营业日期：${sh.business_date}；班次状态：${sh.status === 'open' ? '营业中' : sh.status === 'pending' ? '等待管理员审核交班' : '已关闭'}`;
+    badge.classList.toggle('badge-soon', sh.status === 'pending');
+  } catch (e) {
+    badge.textContent = '班次读取失败';
+    badge.title = e.message;
+  }
 }
 
 function savePoliceSettings() {
@@ -7309,6 +6577,11 @@ function savePoliceSettings() {
   state.policeAuto.portalUrl = document.getElementById('cfgPoliceUrl').value.trim() || state.policeAuto.portalUrl;
   updateTopBar();
   showToast('已保存旅馆业网页按房号抓取设置', 'success');
+}
+
+async function persistSettingsState() {
+  try { await pushStateToCloudDb(); renderAll(); }
+  catch (e) { showToast(e.message || '设置保存失败，请刷新核对', 'error'); }
 }
 
 function moveOfflineChannel(id, delta) {
@@ -7322,6 +6595,7 @@ function moveOfflineChannel(id, delta) {
   state.offlineChannels[target] = temp;
   showToast('线下收款渠道顺序已更新', 'success');
   renderSettingsPage();
+  persistSettingsState();
 }
 
 function renameOfflineChannel(id) {
@@ -7333,6 +6607,7 @@ function renameOfflineChannel(id) {
   c.name = newName;
   showToast(`线下收款渠道已修改为【${newName}】`, 'success');
   renderSettingsPage();
+  persistSettingsState();
 }
 
 function toggleOfflineChannel(id) {
@@ -7342,6 +6617,7 @@ function toggleOfflineChannel(id) {
     c.enabled = !c.enabled;
     showToast(`线下渠道【${c.name}】已${c.enabled ? '启用' : '停用'}`, 'success');
     renderSettingsPage();
+  persistSettingsState();
   }
 }
 
@@ -7353,6 +6629,7 @@ function deleteOfflineChannel(id) {
   state.offlineChannels.splice(idx, 1);
   showToast(`已删除线下收款渠道【${removed.name}】`, 'warn');
   renderSettingsPage();
+  persistSettingsState();
 }
 
 function addOfflineChannel() {
@@ -7363,10 +6640,11 @@ function addOfflineChannel() {
   document.getElementById('newOfflineChannelInput').value = '';
   showToast(`已添加线下渠道【${name}】`, 'success');
   renderSettingsPage();
+  persistSettingsState();
 }
 
 function movePeriCategory(idx, delta) {
-  if (state.role !== 'admin') return;
+  if (!['admin','director'].includes(state.role)) return;
   const target = idx + delta;
   if (target < 0 || target >= state.peripheralCategories.length) return;
   const temp = state.peripheralCategories[idx];
@@ -7374,10 +6652,11 @@ function movePeriCategory(idx, delta) {
   state.peripheralCategories[target] = temp;
   showToast('外设分类排序已更新', 'success');
   renderSettingsPage();
+  persistSettingsState();
 }
 
 function renamePeriCategory(idx) {
-  if (state.role !== 'admin') return;
+  if (!['admin','director'].includes(state.role)) return;
   const oldCat = state.peripheralCategories[idx];
   const newCat = document.getElementById('periCatEdit_' + idx)?.value.trim();
   if (!newCat) { showToast('分类名称不能为空', 'error'); return; }
@@ -7395,10 +6674,11 @@ function renamePeriCategory(idx) {
   if (state.cafePeriCategoryFilter === oldCat) state.cafePeriCategoryFilter = newCat;
   showToast(`外设分类【${oldCat}】已修改为【${newCat}】`, 'success');
   renderSettingsPage();
+  persistSettingsState();
 }
 
 function deletePeriCategory(idx) {
-  if (state.role !== 'admin') return;
+  if (!['admin','director'].includes(state.role)) return;
   const cat = state.peripheralCategories[idx];
   if (!cat) return;
   const inUse = state.peripherals.some(p => p.category === cat);
@@ -7413,10 +6693,11 @@ function deletePeriCategory(idx) {
   if (state.cafePeriCategoryFilter === cat) state.cafePeriCategoryFilter = 'ALL';
   showToast(`已删除外设分类【${cat}】`, 'warn');
   renderSettingsPage();
+  persistSettingsState();
 }
 
 function addPeriCategory() {
-  if (state.role !== 'admin') return;
+  if (!['admin','director'].includes(state.role)) return;
   const name = document.getElementById('newPeriCategoryInput').value.trim();
   if (!name) { showToast('请输入外设分类名称', 'error'); return; }
   if (state.peripheralCategories.includes(name)) { showToast('该外设分类已存在', 'warn'); return; }
@@ -7424,26 +6705,66 @@ function addPeriCategory() {
   document.getElementById('newPeriCategoryInput').value = '';
   showToast(`已添加外设分类【${name}】`, 'success');
   renderSettingsPage();
+  persistSettingsState();
 }
 
-function toggleOtaPlatform(id) {
-  if (state.role !== 'admin') return;
-  const p = state.otaPlatforms.find(x => x.id === id);
-  if (p) {
-    p.enabled = !p.enabled;
-    showToast(`线上平台【${p.name}】已${p.enabled ? '启用' : '停用'}`, 'success');
-    renderSettingsPage();
+async function saveOtaPlatformAction(payload, successText) {
+  try {
+    const res = await fetch('/api/platforms', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload) });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.ok) throw new Error(data.error || '操作失败');
+    state.otaPlatforms = (data.platforms || []).map(p => ({ id:p.id, name:p.name, enabled:!!p.enabled }));
+    showToast(successText || '线上平台已更新', 'success');
+    renderAll();
+    return true;
+  } catch (e) {
+    showToast(`线上平台操作失败：${e.message}`, 'error');
+    return false;
   }
 }
 
-function addOtaPlatform() {
+function toggleOtaPlatform(id) {
+  if (!['admin','director'].includes(state.role)) return;
+  return saveOtaPlatformAction({action:'toggle', id}, '线上平台启用状态已更新');
+}
+
+async function addOtaPlatform() {
+  if (!['admin','director'].includes(state.role)) return;
+  const input = document.getElementById('newOtaPlatformInput');
+  const name = input?.value.trim();
+  if (!name) { showToast('请输入线上平台名称', 'error'); return; }
+  if (await saveOtaPlatformAction({action:'create', name}, `已添加线上平台【${name}】`)) {
+    const next = document.getElementById('newOtaPlatformInput');
+    if (next) next.value = '';
+  }
+}
+
+async function editOtaPlatform(id) {
   if (state.role !== 'admin') return;
-  const name = document.getElementById('newOtaPlatformInput').value.trim();
-  if (!name) { showToast('请输入平台名称', 'error'); return; }
-  state.otaPlatforms.push({ id: 'ota_' + Date.now(), name, enabled: true });
-  document.getElementById('newOtaPlatformInput').value = '';
-  showToast(`已添加线上平台【${name}】`, 'success');
-  renderSettingsPage();
+  const p = state.otaPlatforms.find(x => x.id === id);
+  if (!p) return;
+  const name = prompt('修改线上平台名称：', p.name);
+  if (name === null) return;
+  const value = name.trim();
+  if (!value) { showToast('平台名称不能为空', 'error'); return; }
+  await saveOtaPlatformAction({action:'update', id, name:value}, '线上平台名称已修改');
+}
+
+async function deleteOtaPlatform(id) {
+  if (state.role !== 'admin') return;
+  const p = state.otaPlatforms.find(x => x.id === id);
+  if (!p || !confirm(`确定删除线上平台【${p.name}】吗？历史订单和财务记录不会删除。`)) return;
+  await saveOtaPlatformAction({action:'delete', id}, `已删除线上平台【${p.name}】`);
+}
+
+async function moveOtaPlatform(id, direction) {
+  if (state.role !== 'admin') return;
+  const list = [...state.otaPlatforms];
+  const index = list.findIndex(x => x.id === id);
+  const target = index + Number(direction);
+  if (index < 0 || target < 0 || target >= list.length) return;
+  [list[index], list[target]] = [list[target], list[index]];
+  await saveOtaPlatformAction({action:'reorder', ids:list.map(x => x.id)}, '线上平台显示顺序已调整');
 }
 
 function addDaysStr(dateStr, days) {
@@ -7502,6 +6823,56 @@ let __pmsDbVersion = '';
 let __pmsSyncDebounce = null;
 let __pmsSyncInFlight = false;
 let __pmsPendingDirty = false;
+let __pmsHasConflict = false;
+let __pmsApplyingServerState = false;
+let __pmsObservedState = null;
+
+// Only these root-level state branches are persisted in D1. UI filters, modal
+// context, pagination and login/session flags remain browser-local.
+const __pmsPersistentKeys = new Set([
+  'currentShiftName', 'currentCashier', 'policeAuto', 'policeWebRegistry',
+  'offlineChannels', 'otaPlatforms', 'peripheralCategories', 'peripherals',
+  'damageList', 'repairItems', 'cafeRentals', 'peripheralBorrowLogs',
+  'peripheralStockLogs', 'onlineOrders', 'rooms', 'ledger',
+  'recoveryOrders', 'handoverSnapshots'
+]);
+
+function observePmsState(target, rootKey = '', cache = new WeakMap()) {
+  if (!target || typeof target !== 'object') return target;
+  if (cache.has(target)) return cache.get(target);
+  const proxy = new Proxy(target, {
+    get(obj, key, receiver) {
+      return observePmsState(Reflect.get(obj, key, receiver), rootKey || String(key), cache);
+    },
+    set(obj, key, value, receiver) {
+      const oldValue = obj[key];
+      const ok = Reflect.set(obj, key, value, receiver);
+      if (ok && oldValue !== value && !__pmsApplyingServerState && __pmsPersistentKeys.has(rootKey || String(key))) {
+        schedulePmsStateSave();
+      }
+      return ok;
+    },
+    deleteProperty(obj, key) {
+      const existed = Object.prototype.hasOwnProperty.call(obj, key);
+      const ok = Reflect.deleteProperty(obj, key);
+      if (ok && existed && !__pmsApplyingServerState && __pmsPersistentKeys.has(rootKey)) schedulePmsStateSave();
+      return ok;
+    }
+  });
+  cache.set(target, proxy);
+  return proxy;
+}
+
+function schedulePmsStateSave() {
+  if (!state?.isLoggedIn || typeof pushStateToCloudDb !== 'function') return;
+  clearTimeout(__pmsSyncDebounce);
+  __pmsSyncDebounce = setTimeout(() => {
+    pushStateToCloudDb().catch(err => {
+      console.error('自动保存 D1 失败:', err);
+      if (typeof showToast === 'function') showToast(`数据保存失败：${err.message}`, 'error');
+    });
+  }, 450);
+}
 
 function applyServerStatePreservingSession(serverState) {
   if (!serverState) return;
@@ -7516,7 +6887,8 @@ function applyServerStatePreservingSession(serverState) {
   const keepCafeCat = state.cafePeriCategoryFilter;
   const keepModalCtx = state.modalCtx;
 
-  state = Object.assign({}, state, serverState);
+  __pmsApplyingServerState = true;
+  state = observePmsState(Object.assign({}, state, serverState));
   state.isLoggedIn = keepLogin;
   state.role = keepRole;
   state.currentUserLabel = keepUser;
@@ -7528,6 +6900,7 @@ function applyServerStatePreservingSession(serverState) {
   state.cafePeriCategoryFilter = keepCafeCat;
   state.modalCtx = keepModalCtx;
   reconcileAllPeripherals();
+  __pmsApplyingServerState = false;
 }
 
 async function initCloudDatabaseSync() {
@@ -7535,7 +6908,7 @@ async function initCloudDatabaseSync() {
     const res = await fetch('/api/bootstrap', { cache: 'no-store' });
     if (res.status === 401) return;
     const data = await res.json();
-    if (!data || !data.ok) return;
+    if (!res.ok || !data || !data.ok) throw new Error(data?.error || `读取数据库失败 (HTTP ${res.status})`);
     if (data.initialized && data.state) {
       __pmsDbVersion = data.version || '';
       applyServerStatePreservingSession(data.state);
@@ -7543,13 +6916,20 @@ async function initCloudDatabaseSync() {
     } else {
       await pushStateToCloudDb();
     }
+    await loadTopbarShiftContext();
+    if (!window.__pmsShiftPollTimer) window.__pmsShiftPollTimer = setInterval(() => {
+      if (state.isLoggedIn) loadTopbarShiftContext();
+    }, 30000);
   } catch (err) {
     console.warn('同步初始化异常:', err);
+    if (typeof showToast === 'function') showToast(`数据库初始化/读取失败：${err.message}`, 'error');
   }
 }
 
 async function pushStateToCloudDb() {
   if (!state.isLoggedIn) return;
+  clearTimeout(__pmsSyncDebounce);
+  __pmsSyncDebounce = null;
   if (__pmsSyncInFlight) {
     __pmsPendingDirty = true;
     return;
@@ -7560,7 +6940,7 @@ async function pushStateToCloudDb() {
     const res = await fetch('/api/bootstrap', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ state })
+      body: JSON.stringify({ state, version: __pmsDbVersion })
     });
     if (res.status === 401) {
       state.isLoggedIn = false;
@@ -7571,7 +6951,15 @@ async function pushStateToCloudDb() {
     }
     const data = await res.json();
     if (!res.ok || !data || !data.ok) {
-      throw new Error(data?.message || `同步失败 (HTTP ${res.status})`);
+      if (res.status === 409 && data?.busy) {
+        __pmsPendingDirty = true;
+        return;
+      }
+      if (res.status === 409 && data?.conflict) {
+        __pmsHasConflict = true;
+        throw new Error(data.error || '数据版本冲突，请刷新页面后重试');
+      }
+      throw new Error(data?.error || data?.message || `同步失败 (HTTP ${res.status})`);
     }
     if (data.version) {
       __pmsDbVersion = data.version;
@@ -7582,7 +6970,8 @@ async function pushStateToCloudDb() {
   } finally {
     __pmsSyncInFlight = false;
     if (__pmsPendingDirty) {
-      await pushStateToCloudDb();
+      __pmsPendingDirty = false;
+      schedulePmsStateSave();
     }
   }
 }
@@ -7613,8 +7002,10 @@ async function restoreExistingAuthSession() {
     const data = await res.json();
     if (data && data.ok && data.user) {
       state.role = data.user.role;
-      const rolePrefix = data.user.role === 'admin' ? '管理员' : '收银员';
+    state.currentUserId = data.user.id || '';
+      const rolePrefix = roleDisplayName(data.user.role);
       state.currentUserLabel = `${rolePrefix}：${data.user.displayName}`;
+      state.isLoggedIn = true;
       await initCloudDatabaseSync();
       enterMainSystem(true);
     }
@@ -7622,7 +7013,7 @@ async function restoreExistingAuthSession() {
 }
 
 setInterval(async () => {
-  if (!state.isLoggedIn || __pmsSyncInFlight || __pmsPendingDirty) return;
+  if (!state.isLoggedIn || __pmsSyncInFlight || __pmsPendingDirty || __pmsSyncDebounce || __pmsHasConflict) return;
   const anyModalOpen = document.querySelector('.modal-backdrop.open');
   if (anyModalOpen) return;
   try {
@@ -7656,6 +7047,7 @@ setInterval(async () => {
   setInterval(updateClock, 1000);
 })();
 
+state = observePmsState(state);
 syncStatDateDefaultsToToday(true);
 restoreExistingAuthSession();
 
